@@ -51,3 +51,14 @@ Module names are filenames without extensions. Scores and tracks are selected by
 A later score can declare `import score "Title"` and use `score("Title").fn.function(...)` or `score("Title").track."Track"` to access an earlier score in the same file. Imports register references and never automatically add tracks. Script functions retain their declaration closures. Files are read at compile time, but imported export plans are not executed. Relative paths are resolved against the source file containing the import; pass `filename` to `Compiler.CompileSource` for relative imports. Nested imports are supported, cycles and duplicate module or score names are rejected.
 
 MusicXML import accepts uncompressed `score-partwise` documents, including pitched notes, rests, chords, multiple voices, ties and MIDI instruments. Note velocity defaults to 80. Grace notes, microtones and unpitched percussion notes are unsupported; repeat markings, lyrics and other notation are not converted.
+
+### Guitar tablature (phase 1)
+
+`dotnet run --project examples/GuitarTablature` writes a monophonic TAB MusicXML file.
+The shared DSL example can be run with `dotnet run --project Sonqelra.ConsoleApp -- examples/guitar_tablature.sonqelra`.
+Standard tuning, zero capo, automatic placement and positive physical fret count are supported.
+Use `GuitarArranger.Arrange(score, trackIndex, constraints)` for string/fret constraints and
+`MusicXml.Export(score, path, arrangements)` to reuse a validated snapshot. A positive rest resets
+movement cost; positions are deterministic. Overlapping notes are rejected. Chords and nonstandard
+tuning are future work. The `Sonqelra.Tests/Fixtures/tablature/phase1.json` fixture is version 1,
+copied from the Python repository's `tests/fixtures/tablature/phase1.json`.

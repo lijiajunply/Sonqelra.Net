@@ -1,0 +1,23 @@
+score "Guitar Study" {
+    tempo 100
+    meter 4/4
+    melody theme {
+        E4:1/4
+        F#4:1/4
+        G4:1/4
+        rest:1/4
+        E4:1/2
+    }
+    track "Guitar" {
+        instrument "Acoustic Guitar (steel)"
+        tablature {
+            tuning standard
+            frets 22
+            capo 0
+            fingering auto
+            display tab
+        }
+        play theme
+    }
+    export musicxml "guitar.musicxml"
+}

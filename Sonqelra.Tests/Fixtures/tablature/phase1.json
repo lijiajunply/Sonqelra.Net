@@ -1,0 +1,937 @@
+{
+  "contract_version": 1,
+  "cases": [
+    {
+      "id": "phrase",
+      "source": "score \"Fixture\" {\n track \"Guitar\" {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 22\n }\n play note(E4, 1) + note(F#4, 1) + note(G4, 1) + rest(1) + note(E4, 2)\n }\n}",
+      "frets": 22,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            1,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 66,
+          "velocity": 80
+        },
+        {
+          "start": [
+            2,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 67,
+          "velocity": 80
+        },
+        {
+          "start": [
+            4,
+            1
+          ],
+          "duration": [
+            2,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "status": "success",
+      "positions": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "cost": 11,
+      "xml_notes": [
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 1,
+          "fret": 0
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "F",
+            1,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 1,
+          "fret": 2
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "G",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 1,
+          "fret": 3
+        },
+        {
+          "measure": 1,
+          "pitch": null,
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": null,
+          "fret": null
+        },
+        {
+          "measure": 2,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            2,
+            1
+          ],
+          "voice": 1,
+          "type": "half",
+          "ties": [],
+          "string": 1,
+          "fret": 0
+        },
+        {
+          "measure": 2,
+          "pitch": null,
+          "duration": [
+            2,
+            1
+          ],
+          "voice": 1,
+          "type": "half",
+          "ties": [],
+          "string": null,
+          "fret": null
+        }
+      ]
+    },
+    {
+      "id": "low_strings",
+      "source": "score \"Fixture\" {\n track \"Guitar\" {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 22\n }\n play note(E2, 1) + note(A2, 1) + note(D3, 1) + note(G3, 1) + note(B3, 1) + note(E4, 1)\n }\n}",
+      "frets": 22,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 40,
+          "velocity": 80
+        },
+        {
+          "start": [
+            1,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 45,
+          "velocity": 80
+        },
+        {
+          "start": [
+            2,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 50,
+          "velocity": 80
+        },
+        {
+          "start": [
+            3,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 55,
+          "velocity": 80
+        },
+        {
+          "start": [
+            4,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 59,
+          "velocity": 80
+        },
+        {
+          "start": [
+            5,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "status": "success",
+      "positions": [
+        [
+          6,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "cost": 5,
+      "xml_notes": [
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            2
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 6,
+          "fret": 0
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "A",
+            0,
+            2
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 5,
+          "fret": 0
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "D",
+            0,
+            3
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "G",
+            0,
+            3
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 3,
+          "fret": 0
+        },
+        {
+          "measure": 2,
+          "pitch": [
+            "B",
+            0,
+            3
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 2,
+          "fret": 0
+        },
+        {
+          "measure": 2,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 1,
+          "fret": 0
+        },
+        {
+          "measure": 2,
+          "pitch": null,
+          "duration": [
+            2,
+            1
+          ],
+          "voice": 1,
+          "type": "half",
+          "ties": [],
+          "string": null,
+          "fret": null
+        }
+      ]
+    },
+    {
+      "id": "high_boundary",
+      "source": "score \"Fixture\" {\n track \"Guitar\" {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 12\n }\n play note(E5, 1)\n }\n}",
+      "frets": 12,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 76,
+          "velocity": 80
+        }
+      ],
+      "status": "success",
+      "positions": [
+        [
+          1,
+          12
+        ]
+      ],
+      "cost": 12,
+      "xml_notes": [
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            5
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 1,
+          "fret": 12
+        },
+        {
+          "measure": 1,
+          "pitch": null,
+          "duration": [
+            3,
+            1
+          ],
+          "voice": 1,
+          "type": "half",
+          "ties": [],
+          "string": null,
+          "fret": null
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "source": "score \"Fixture\" {\n track \"Guitar\" {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 22\n }\n play rest(2)\n }\n}",
+      "frets": 22,
+      "events": [],
+      "status": "success",
+      "positions": [],
+      "cost": 0,
+      "xml_notes": [
+        {
+          "measure": 1,
+          "pitch": null,
+          "duration": [
+            4,
+            1
+          ],
+          "voice": 1,
+          "type": "whole",
+          "ties": [],
+          "string": null,
+          "fret": null
+        }
+      ]
+    },
+    {
+      "id": "range",
+      "source": "score \"Fixture\" {\n track \"Guitar\" {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 22\n }\n play note(C1, 1)\n }\n}",
+      "frets": 22,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 24,
+          "velocity": 80
+        }
+      ],
+      "status": "error",
+      "code": "TAB_RANGE",
+      "event_index": 0
+    },
+    {
+      "id": "overlap",
+      "source": "score \"Fixture\" {\n track \"Guitar\" {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 22\n }\n play chord([E4, G4], duration: 1/4)\n }\n}",
+      "frets": 22,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 67,
+          "velocity": 80
+        }
+      ],
+      "status": "error",
+      "code": "TAB_OVERLAP",
+      "event_index": 1
+    },
+    {
+      "id": "manual_full",
+      "source": "score \"Fixture\" {\n track \"Guitar\" {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 22\n }\n play note(E4, 1) + note(G4, 1)\n }\n}",
+      "frets": 22,
+      "constraints": [
+        {
+          "event": 0,
+          "string": 2,
+          "fret": 5
+        }
+      ],
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            1,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 67,
+          "velocity": 80
+        }
+      ],
+      "status": "success",
+      "positions": [
+        [
+          2,
+          5
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "cost": 13,
+      "xml_notes": [
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 2,
+          "fret": 5
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "G",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 1,
+          "fret": 3
+        },
+        {
+          "measure": 1,
+          "pitch": null,
+          "duration": [
+            2,
+            1
+          ],
+          "voice": 1,
+          "type": "half",
+          "ties": [],
+          "string": null,
+          "fret": null
+        }
+      ]
+    },
+    {
+      "id": "manual_string",
+      "source": "score \"Fixture\" {\n track \"Guitar\" {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 22\n }\n play note(E4, 1)\n }\n}",
+      "frets": 22,
+      "constraints": [
+        {
+          "event": 0,
+          "string": 3
+        }
+      ],
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "status": "success",
+      "positions": [
+        [
+          3,
+          9
+        ]
+      ],
+      "cost": 9,
+      "xml_notes": [
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 3,
+          "fret": 9
+        },
+        {
+          "measure": 1,
+          "pitch": null,
+          "duration": [
+            3,
+            1
+          ],
+          "voice": 1,
+          "type": "half",
+          "ties": [],
+          "string": null,
+          "fret": null
+        }
+      ]
+    },
+    {
+      "id": "manual_conflict",
+      "source": "score \"Fixture\" {\n track \"Guitar\" {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 22\n }\n play note(E4, 1)\n }\n}",
+      "frets": 22,
+      "constraints": [
+        {
+          "event": 0,
+          "string": 1,
+          "fret": 5
+        }
+      ],
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "status": "error",
+      "code": "TAB_CONSTRAINT",
+      "event_index": 0
+    },
+    {
+      "id": "rest_resets",
+      "source": "score \"Fixture\" {\n track \"Guitar\" {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 22\n }\n play note(E4, 1) + rest(1/2) + note(E4, 1)\n }\n}",
+      "frets": 22,
+      "constraints": [
+        {
+          "event": 0,
+          "string": 2,
+          "fret": 5
+        }
+      ],
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            3,
+            2
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "status": "success",
+      "positions": [
+        [
+          2,
+          5
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "cost": 5,
+      "xml_notes": [
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 2,
+          "fret": 5
+        },
+        {
+          "measure": 1,
+          "pitch": null,
+          "duration": [
+            1,
+            2
+          ],
+          "voice": 1,
+          "type": "eighth",
+          "ties": [],
+          "string": null,
+          "fret": null
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 1,
+          "fret": 0
+        },
+        {
+          "measure": 1,
+          "pitch": null,
+          "duration": [
+            3,
+            2
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": null,
+          "fret": null
+        }
+      ]
+    },
+    {
+      "id": "bar_tie",
+      "source": "score \"Fixture\" {\n track \"Guitar\" {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 22\n }\n play rest(3) + note(E4, 3)\n }\n}",
+      "frets": 22,
+      "events": [
+        {
+          "start": [
+            3,
+            1
+          ],
+          "duration": [
+            3,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "status": "success",
+      "positions": [
+        [
+          1,
+          0
+        ]
+      ],
+      "cost": 0,
+      "xml_notes": [
+        {
+          "measure": 1,
+          "pitch": null,
+          "duration": [
+            3,
+            1
+          ],
+          "voice": 1,
+          "type": "half",
+          "ties": [],
+          "string": null,
+          "fret": null
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [
+            "start"
+          ],
+          "string": 1,
+          "fret": 0
+        },
+        {
+          "measure": 2,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            2,
+            1
+          ],
+          "voice": 1,
+          "type": "half",
+          "ties": [
+            "stop"
+          ],
+          "string": 1,
+          "fret": 0
+        },
+        {
+          "measure": 2,
+          "pitch": null,
+          "duration": [
+            2,
+            1
+          ],
+          "voice": 1,
+          "type": "half",
+          "ties": [],
+          "string": null,
+          "fret": null
+        }
+      ]
+    }
+  ]
+}

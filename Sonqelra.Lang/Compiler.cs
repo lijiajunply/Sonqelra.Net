@@ -561,8 +561,25 @@ public static class Compiler
                                 throw Fail(n, "Track requires instrument and play");
                             var music = (Music)Require(parts["play"], Evaluate(parts["play"].Children[0], env),
                                 "Music");
+                            var isPercussion = parts.TryGetValue("percussion", out var percussion) && (bool)percussion.Value!;
+                            TablatureSettings? settings = null;
+                            if (parts.TryGetValue("tablature", out var tab))
+                            {
+                                var options = new Dictionary<string, Node>();
+                                foreach (var option in tab.Children)
+                                    if (!options.TryAdd(option.Kind, option)) throw Fail(option, $"Duplicate {option.Kind}");
+                                foreach (var (name, expected) in new[] { ("tuning", "standard"), ("fingering", "auto"), ("display", "tab") })
+                                    if (options.TryGetValue(name, out var option) && (string)option.Value! != expected)
+                                        throw Fail(option, $"Unsupported {name}");
+                                if (options.TryGetValue("capo", out var capo) && (System.Numerics.BigInteger)capo.Value! != 0)
+                                    throw Fail(capo, "Unsupported capo");
+                                var fretCount = options.TryGetValue("frets", out var fretNode) ? (System.Numerics.BigInteger)fretNode.Value! : 22;
+                                if (fretCount <= 0 || fretCount > int.MaxValue) throw Fail(fretNode!, "frets must be positive and fit in an integer");
+                                if (isPercussion) throw Fail(tab, "Percussion tracks cannot use tablature");
+                                settings = new TablatureSettings(GuitarConfig.Standard((int)fretCount));
+                            }
                             var track = new Track(music, (string)parts["instrument"].Value!, (string)n.Value!,
-                                parts.TryGetValue("percussion", out var percussion) && (bool)percussion.Value!);
+                                isPercussion, tablature: settings);
                             try
                             {
                                 _ = track.InstrumentToMidiProgram();

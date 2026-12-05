@@ -1,0 +1,40 @@
+{
+  "contract_version": 1,
+  "cases": [
+    {
+      "id": "duplicate",
+      "source": "score \"Guitar\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  percussion false\n  tablature {\n   frets 22\n   frets 12\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "Duplicate frets",
+      "line": 7,
+      "column": 4
+    },
+    {
+      "id": "zero",
+      "source": "score \"Guitar\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  percussion false\n  tablature {\n   frets 0\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "frets must be positive and fit in an integer",
+      "line": 6,
+      "column": 4
+    },
+    {
+      "id": "capo",
+      "source": "score \"Guitar\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  percussion false\n  tablature {\n   capo 2\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "Unsupported capo",
+      "line": 6,
+      "column": 4
+    },
+    {
+      "id": "percussion",
+      "source": "score \"Guitar\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  percussion true\n  tablature {\n   frets 22\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "Percussion tracks cannot use tablature",
+      "line": 5,
+      "column": 3
+    },
+    {
+      "id": "unsupported",
+      "source": "score \"Guitar\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  percussion false\n  tablature {\n   display standard\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "Unsupported display",
+      "line": 6,
+      "column": 4
+    }
+  ]
+}

@@ -2,9 +2,170 @@ using Sonqelra.Core;
 using Sonqelra.Lang;
 using Sonqelra.Backends;
 using System.Xml.Linq;
+using System.Text.Json;
+using Sonqelra.Tablature;
 
 var tests = new (string Name, Action Test)[]
 {
+    ("Shared guitar tablature fixtures", () =>
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "tablature", "phase1.json");
+        using var fixture = JsonDocument.Parse(File.ReadAllText(path));
+        Equal(1, fixture.RootElement.GetProperty("contract_version").GetInt32());
+        foreach (var item in fixture.RootElement.GetProperty("cases").EnumerateArray())
+        {
+            var score = Compiler.CompileSource(item.GetProperty("source").GetString()!, "fixture.sonqelra").Scores[0].Score;
+            Equal(item.GetProperty("frets").GetInt32(), score.Tracks[0].Tablature!.Guitar.Frets);
+            var events = score.Tracks[0].Music.IterEvents().ToArray();
+            var expectedEvents = item.GetProperty("events").EnumerateArray().ToArray();
+            Equal(expectedEvents.Length, events.Length);
+            for (var i = 0; i < events.Length; i++)
+            {
+                var start = expectedEvents[i].GetProperty("start");
+                var duration = expectedEvents[i].GetProperty("duration");
+                Equal(new Rational(start[0].GetInt64(), start[1].GetInt64()), events[i].Start);
+                Equal(new Rational(duration[0].GetInt64(), duration[1].GetInt64()), events[i].Duration);
+                Equal(expectedEvents[i].GetProperty("midi").GetInt32(), events[i].Pitch.Midi);
+                Equal(expectedEvents[i].GetProperty("velocity").GetInt32(), events[i].Velocity);
+            }
+            var constraints = new Dictionary<TabEventRef, TabConstraints>();
+            if (item.TryGetProperty("constraints", out var supplied))
+                foreach (var c in supplied.EnumerateArray())
+                    constraints.Add(new TabEventRef(0, c.GetProperty("event").GetInt32()),
+                        new TabConstraints(c.TryGetProperty("string", out var str) ? str.GetInt32() : null,
+                                           c.TryGetProperty("fret", out var fret) ? fret.GetInt32() : null));
+            if (item.GetProperty("status").GetString() == "error")
+            {
+                var error = Throws<TabException>(() => GuitarArranger.Arrange(score, constraints: constraints));
+                Equal(item.GetProperty("code").GetString(), error.Code);
+                Equal(item.GetProperty("event_index").GetInt32(), error.Reference!.Value.EventIndex);
+            }
+            else
+            {
+                var result = GuitarArranger.Arrange(score, constraints: constraints);
+                Equal(item.GetProperty("cost").GetInt64(), result.Cost);
+                var expectedPositions = item.GetProperty("positions").EnumerateArray().ToArray();
+                Equal(expectedPositions.Length, result.Positions.Count);
+                for (var i = 0; i < expectedPositions.Length; i++)
+                    Equal(new TabPosition(expectedPositions[i][0].GetInt32(), expectedPositions[i][1].GetInt32()), result.Positions[i]);
+                var xmlPath = Path.Combine(Path.GetTempPath(), $"tab-fixture-{Guid.NewGuid()}.musicxml");
+                try
+                {
+                    MusicXml.Export(score, xmlPath, new Dictionary<int, TabArrangement> { [0] = result });
+                    var xml = XDocument.Load(xmlPath);
+                    var divisions = int.Parse(xml.Descendants("divisions").First().Value);
+                    var notes = xml.Descendants("part").Single().Elements("measure")
+                        .SelectMany(measure => measure.Elements("note").Select(note => (Measure: int.Parse(measure.Attribute("number")!.Value), Note: note))).ToArray();
+                    var expectedNotes = item.GetProperty("xml_notes").EnumerateArray().ToArray();
+                    Equal(expectedNotes.Length, notes.Length);
+                    for (var i = 0; i < notes.Length; i++)
+                    {
+                        var (measure, note) = notes[i]; var expected = expectedNotes[i];
+                        Equal(expected.GetProperty("measure").GetInt32(), measure);
+                        var duration = expected.GetProperty("duration");
+                        Equal(new Rational(duration[0].GetInt64(), duration[1].GetInt64()), new Rational(int.Parse(note.Element("duration")!.Value), divisions));
+                        Equal(expected.GetProperty("voice").GetInt32(), int.Parse(note.Element("voice")!.Value));
+                        Equal(expected.GetProperty("type").GetString(), note.Element("type")!.Value);
+                        Equal(string.Join(",", expected.GetProperty("ties").EnumerateArray().Select(x => x.GetString())),
+                            string.Join(",", note.Elements("tie").Select(x => x.Attribute("type")!.Value)));
+                        var pitch = note.Element("pitch"); var expPitch = expected.GetProperty("pitch");
+                        if (expPitch.ValueKind == JsonValueKind.Null) Equal(true, pitch is null);
+                        else
+                        {
+                            Equal(expPitch[0].GetString(), pitch!.Element("step")!.Value);
+                            Equal(expPitch[1].GetInt32(), int.Parse(pitch.Element("alter")?.Value ?? "0"));
+                            Equal(expPitch[2].GetInt32(), int.Parse(pitch.Element("octave")!.Value));
+                            Equal(expected.GetProperty("string").GetInt32(), int.Parse(note.Descendants("string").Single().Value));
+                            Equal(expected.GetProperty("fret").GetInt32(), int.Parse(note.Descendants("fret").Single().Value));
+                        }
+                    }
+                }
+                finally { File.Delete(xmlPath); }
+            }
+        }
+    }),
+    ("Shared guitar declaration diagnostics", () =>
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "tablature", "diagnostics.json");
+        using var fixture = JsonDocument.Parse(File.ReadAllText(path));
+        foreach (var item in fixture.RootElement.GetProperty("cases").EnumerateArray())
+        {
+            var error = Throws<SemanticException>(() => Compiler.CompileSource(item.GetProperty("source").GetString()!, "fixture.sonqelra"));
+            Equal("fixture.sonqelra", error.Span.Filename);
+            Equal(item.GetProperty("line").GetInt32(), error.Span.Start.Line);
+            Equal(item.GetProperty("column").GetInt32(), error.Span.Start.Column);
+            Equal(true, error.Message.EndsWith(item.GetProperty("message").GetString()!, StringComparison.Ordinal));
+        }
+    }),
+    ("Guitar constraints and MusicXML", () =>
+    {
+        var settings = new TablatureSettings(GuitarConfig.Standard(12));
+        var guitar = GuitarConfig.Standard(12);
+        foreach (var (midi, stringIndex) in guitar.Tuning.Select((m, i) => (m, i)))
+            Equal(true, GuitarArranger.Candidates(midi, guitar).Contains(new TabPosition(stringIndex + 1, 0)));
+        Equal(true, GuitarArranger.Candidates(76, guitar).Contains(new TabPosition(1, 12)));
+        Equal(0, GuitarArranger.Candidates(77, guitar).Count);
+        var track = new Track(new Rest(3) + Note.Create("E4", 3), "Acoustic Guitar (steel)", "Guitar", tablature: settings);
+        var score = new Score([track], "Guitar");
+        var locks = new Dictionary<TabEventRef, TabConstraints> { [new(0, 0)] = new(2, 5) };
+        var result = GuitarArranger.Arrange(score, constraints: locks);
+        Equal(new TabPosition(2, 5), result.Positions[0]);
+        locks[new(0, 0)] = new(1, 5);
+        Equal("TAB_CONSTRAINT", Throws<TabException>(() => GuitarArranger.Arrange(score, constraints: locks)).Code);
+        var path = Path.Combine(Path.GetTempPath(), $"tab-{Guid.NewGuid()}.musicxml");
+        try
+        {
+            MusicXml.Export(score, path, new Dictionary<int, TabArrangement> { [0] = result });
+            var xml = XDocument.Load(path);
+            Equal("TAB", xml.Descendants("clef").Single().Element("sign")!.Value);
+            var tunings = xml.Descendants("staff-tuning").ToArray();
+            Equal("6,5,4,3,2,1", string.Join(',', tunings.Select(x => x.Attribute("line")!.Value)));
+            var notes = xml.Descendants("note").Where(n => n.Element("pitch") != null).ToArray();
+            Equal(2, notes.Length);
+            Equal("2,2", string.Join(',', notes.Select(n => n.Descendants("string").Single().Value)));
+            Equal("5,5", string.Join(',', notes.Select(n => n.Descendants("fret").Single().Value)));
+            Equal("start", notes[0].Descendants("tied").Single().Attribute("type")!.Value);
+            Equal("stop", notes[1].Descendants("tied").Single().Attribute("type")!.Value);
+            var changed = new Score([new Track(Note.Create("F4", 1), "Acoustic Guitar (steel)", "Guitar", tablature: settings)], "Guitar");
+            Equal("TAB_STALE", Throws<TabException>(() => MusicXml.Export(changed, path, new Dictionary<int, TabArrangement> { [0] = result })).Code);
+        }
+        finally { File.Delete(path); }
+    }),
+    ("Guitar DSL errors", () =>
+    {
+        string Make(string block, bool percussion = false) => $"score \"x\" {{\n track guitar {{\n instrument \"Acoustic Guitar (steel)\"\n percussion {percussion.ToString().ToLowerInvariant()}\n tablature {{\n{block}\n }}\n play rest(1)\n }}\n}}";
+        foreach (var block in new[] { "frets 0", "frets 12\nfrets 20", "capo 2", "tuning dropd", "display standard", "fingering manual" })
+            Throws<SemanticException>(() => Compiler.CompileSource(Make(block), "guitar.sonqelra"));
+        var error = Throws<SemanticException>(() => Compiler.CompileSource(Make("frets 22", true), "guitar.sonqelra"));
+        Equal("guitar.sonqelra", error.Span.Filename);
+        Equal(5, error.Span.Start.Line);
+    }),
+    ("Guitar custom event identity", () =>
+    {
+        var settings = new TablatureSettings();
+        var score = new Score([new Track(new OutOfOrderMusic(), "Acoustic Guitar (steel)", "Guitar", tablature: settings)], "Custom");
+        var locks = new Dictionary<TabEventRef, TabConstraints> { [new(0, 0)] = new(2, 5), [new(0, 1)] = new(1, 0) };
+        var result = GuitarArranger.Arrange(score, constraints: locks);
+        Equal(new TabPosition(2, 5), result.Positions[0]);
+        Equal(new TabPosition(1, 0), result.Positions[1]);
+        Equal(5L, result.Cost);
+        Equal("success", result.Status);
+        Equal(0, result.Diagnostics.Count);
+    }),
+    ("Guitar MIDI playback unchanged", () =>
+    {
+        Music music = Note.Create("E2", 1) + Note.Create("F#4", 1) + new Rest(1) + Note.Create("G4", 2);
+        var plain = new Score([new Track(music, "Acoustic Guitar (steel)", "Guitar")], "Playback");
+        var tab = new Score([new Track(music, "Acoustic Guitar (steel)", "Guitar", tablature: new TablatureSettings())], "Playback");
+        var p1 = Path.Combine(Path.GetTempPath(), $"plain-{Guid.NewGuid()}.mid");
+        var p2 = Path.Combine(Path.GetTempPath(), $"tab-{Guid.NewGuid()}.mid");
+        try
+        {
+            Midi.Export(plain, p1); Midi.Export(tab, p2);
+            Equal(true, File.ReadAllBytes(p1).SequenceEqual(File.ReadAllBytes(p2)));
+        }
+        finally { File.Delete(p1); File.Delete(p2); }
+    }),
     ("Rational and pitch", () =>
     {
         Equal(new Rational(1, 2), new Rational(2, 4));
@@ -403,5 +564,15 @@ sealed class InfiniteMusic : Music
     public override IEnumerable<Event> IterEvents()
     {
         while (true) yield return new Event(0, 1, Pitch.Parse("C4"));
+    }
+}
+
+sealed class OutOfOrderMusic : Music
+{
+    public override Rational Duration => 4;
+    public override IEnumerable<Event> IterEvents()
+    {
+        yield return new Event(2, 1, Pitch.Parse("E4"));
+        yield return new Event(0, 1, Pitch.Parse("E4"));
     }
 }

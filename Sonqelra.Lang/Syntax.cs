@@ -317,6 +317,22 @@ public sealed class Parser(IReadOnlyList<Token> tokens)
             return Make(k, s, (format, path));
         }
 
+        if (k == "tablature" && context == "track")
+        {
+            Take(); Take("{"); Nl(); var fields = new List<Node>();
+            while (!Is("}"))
+            {
+                var field = Take("IDENT");
+                if (field.Value is not ("tuning" or "frets" or "capo" or "fingering" or "display"))
+                    throw new ParseException("Unknown tablature field", field.Span);
+                var value = Take(field.Value is "frets" or "capo" ? "INT" : "IDENT");
+                object parsed = value.Kind == "INT" ? System.Numerics.BigInteger.Parse(value.Value) : value.Value;
+                fields.Add(Make(field.Value, field, parsed));
+                End();
+            }
+            Take("}"); return Make(k, s, null, fields);
+        }
+
         if (k == "instrument" && context == "track")
         {
             Take();

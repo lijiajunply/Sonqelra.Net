@@ -34,10 +34,13 @@ public sealed class Track
     public string Name { get; }
     public bool IsPercussion { get; }
     public IReadOnlyList<TrackControl> Controls { get; }
+    public TablatureSettings? Tablature { get; }
 
     public Track(Music music, string instrument, string name, bool isPercussion = false,
-        IEnumerable<TrackControl>? controls = null)
+        IEnumerable<TrackControl>? controls = null, TablatureSettings? tablature = null)
     {
+        if (isPercussion && tablature is not null) throw new ArgumentException("Percussion tracks cannot use tablature");
+        Tablature = tablature;
         if (string.IsNullOrEmpty(name)) throw new ArgumentException("Track name must not be empty");
         if (string.IsNullOrEmpty(instrument)) throw new ArgumentException("Track instrument must not be empty");
         Music = music;
