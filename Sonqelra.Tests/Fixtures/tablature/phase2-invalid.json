@@ -1,0 +1,133 @@
+{
+  "contract_version": 1,
+  "cases": [
+    {
+      "id": "transpose_lock",
+      "source": "score \"Fixture\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\n   frets 22\n  }\n  play tab(note(E4, 1), string: 1, fret: 0) |> transpose(1)\n }\n}",
+      "status": "invalid_input",
+      "code": "TAB_CONSTRAINT",
+      "ref": [
+        0,
+        0
+      ],
+      "source_span": {
+        "filename": "invalid.sonqelra",
+        "start": [
+          7,
+          8
+        ],
+        "end": [
+          7,
+          44
+        ]
+      },
+      "note_span": {
+        "filename": "invalid.sonqelra",
+        "start": [
+          7,
+          12
+        ],
+        "end": [
+          7,
+          23
+        ]
+      }
+    },
+    {
+      "id": "outside_guitar",
+      "source": "score \"Fixture\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\n   frets 22\n  }\n  play note(C1, 1)\n }\n}",
+      "status": "invalid_input",
+      "code": "TAB_RANGE",
+      "ref": [
+        0,
+        0
+      ],
+      "source_span": {
+        "filename": "invalid.sonqelra",
+        "start": [
+          7,
+          8
+        ],
+        "end": [
+          7,
+          19
+        ]
+      },
+      "note_span": {
+        "filename": "invalid.sonqelra",
+        "start": [
+          7,
+          8
+        ],
+        "end": [
+          7,
+          19
+        ]
+      }
+    },
+    {
+      "id": "range_excludes_lock",
+      "source": "score \"Fixture\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\n   frets 22\n   max_fret 0\n  }\n  play tab(note(E4, 1), min_fret: 5, max_fret: 5)\n }\n}",
+      "status": "invalid_input",
+      "code": "TAB_CONSTRAINT",
+      "ref": [
+        0,
+        0
+      ],
+      "source_span": {
+        "filename": "invalid.sonqelra",
+        "start": [
+          8,
+          8
+        ],
+        "end": [
+          8,
+          50
+        ]
+      },
+      "note_span": {
+        "filename": "invalid.sonqelra",
+        "start": [
+          8,
+          12
+        ],
+        "end": [
+          8,
+          23
+        ]
+      }
+    },
+    {
+      "id": "range_excludes_pitch",
+      "source": "score \"Fixture\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\n   frets 22\n   max_fret 0\n  }\n  play note(F4, 1)\n }\n}",
+      "status": "invalid_input",
+      "code": "TAB_RANGE",
+      "ref": [
+        0,
+        0
+      ],
+      "source_span": {
+        "filename": "invalid.sonqelra",
+        "start": [
+          8,
+          8
+        ],
+        "end": [
+          8,
+          19
+        ]
+      },
+      "note_span": {
+        "filename": "invalid.sonqelra",
+        "start": [
+          8,
+          8
+        ],
+        "end": [
+          8,
+          19
+        ]
+      }
+    }
+  ]
+}

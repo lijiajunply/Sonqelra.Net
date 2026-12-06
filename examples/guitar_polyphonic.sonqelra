@@ -1,0 +1,18 @@
+score "Guitar polyphony" {
+    fn phrase() -> Music {
+        return tab(note(E4, 1), string: 2, fret: 5) + tab(note(F4, 1), string: 2)
+    }
+
+    let lead = phrase() |> repeat(2)
+    let bass = tab(note(E2, 4), string: 6, fret: 0)
+    track "Guitar" {
+        instrument "Acoustic Guitar (steel)"
+        tablature {
+            frets 22
+            fingering auto
+            display tab
+        }
+        play bass | lead
+    }
+    export musicxml "guitar-polyphonic.musicxml"
+}

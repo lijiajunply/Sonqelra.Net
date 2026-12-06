@@ -1,5 +1,5 @@
 {
-  "contract_version": 1,
+  "contract_version": 2,
   "cases": [
     {
       "id": "phrase",
@@ -531,9 +531,67 @@
           "velocity": 80
         }
       ],
-      "status": "error",
-      "code": "TAB_OVERLAP",
-      "event_index": 1
+      "status": "success",
+      "positions": [
+        [
+          2,
+          5
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "cost": 15,
+      "xml_notes": [
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 2,
+          "fret": 5
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "G",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "type": "quarter",
+          "ties": [],
+          "string": 1,
+          "fret": 3
+        },
+        {
+          "measure": 1,
+          "pitch": null,
+          "duration": [
+            3,
+            1
+          ],
+          "voice": 1,
+          "type": "half",
+          "ties": [],
+          "string": null,
+          "fret": null
+        }
+      ]
     },
     {
       "id": "manual_full",

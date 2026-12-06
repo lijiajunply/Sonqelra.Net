@@ -25,7 +25,15 @@ public static partial class MusicXml
             }
         for (int i = 0; i < score.Tracks.Count; i++)
             if (score.Tracks[i].Tablature is not null && !arrangements.ContainsKey(i))
-                arrangements.Add(i, GuitarArranger.Arrange(score, i));
+            {
+                var result = PolyphonicGuitarArranger.Arrange(score, i);
+                if (result.Arrangement is null)
+                    throw new TabException(result.Status == "budget_exhausted" ? "TAB_BUDGET_EXHAUSTED" : "TAB_NO_SOLUTION",
+                        "unable to arrange guitar track", result.Diagnostics.FirstOrDefault()?.Reference,
+                        source: result.Diagnostics.FirstOrDefault()?.Source, related: result.Diagnostics.FirstOrDefault()?.Related,
+                        noteSource: result.Diagnostics.FirstOrDefault()?.NoteSource);
+                arrangements.Add(i, result.Arrangement);
+            }
         var events = score.Tracks.Select((t, i) => arrangements.TryGetValue(i, out var a)
             ? a.Events.ToArray() : t.Music.IterEvents().ToArray()).ToArray();
         var end = score.Tracks.Select(t => t.Music.Duration).DefaultIfEmpty(0).Max();
@@ -104,7 +112,9 @@ public static partial class MusicXml
             var ends = new List<Rational>();
             foreach (var (note, eventIndex) in events[i].Select((note, eventIndex) => (note, eventIndex)).OrderBy(x => x.note.Start).ThenBy(x => x.note.Pitch.Midi).ThenBy(x => x.eventIndex))
             {
-                int voice = ends.FindIndex(last => last <= note.Start);
+                int voice = arrangement is null ? -1 : voices.FindIndex(v => v.Count > 0 &&
+                    v[^1].Note.Start == note.Start && v[^1].Note.Duration == note.Duration);
+                if (voice < 0) voice = ends.FindIndex(last => last <= note.Start);
                 if (voice < 0)
                 {
                     voice = ends.Count;
@@ -162,6 +172,7 @@ public static partial class MusicXml
                 {
                     if (vi > 0) measure.Add(new XElement("backup", E("duration", T(bar.End - bar.Start))));
                     var cursor = bar.Start;
+                    Event? previous = null;
                     foreach (var (eventIndex, note) in voices[vi])
                     {
                         var noteEnd = note.Start + note.Duration;
@@ -170,8 +181,10 @@ public static partial class MusicXml
                         var offset = noteEnd < bar.End ? noteEnd : bar.End;
                         if (onset > cursor) WriteNote(measure, null, onset - cursor, divisions, vi + 1, false, false);
                         WriteNote(measure, note, offset - onset, divisions, vi + 1, note.Start < onset,
-                            noteEnd > offset, arrangement?.Positions[eventIndex]);
+                            noteEnd > offset, arrangement?.Positions[eventIndex], previous is not null &&
+                            previous.Start == note.Start && previous.Duration == note.Duration);
                         cursor = offset;
+                        previous = note;
                     }
 
                     if (cursor < bar.End) WriteNote(measure, null, bar.End - cursor, divisions, vi + 1, false, false);
@@ -183,10 +196,11 @@ public static partial class MusicXml
     }
 
     private static void WriteNote(XElement parent, Event? e, Rational duration, BigInteger divisions, int voice,
-        bool tieStop, bool tieStart, TabPosition? position = null)
+        bool tieStop, bool tieStart, TabPosition? position = null, bool chord = false)
     {
         var note = new XElement("note");
         parent.Add(note);
+        if (chord) note.Add(new XElement("chord"));
         if (e is null) note.Add(new XElement("rest"));
         else
         {

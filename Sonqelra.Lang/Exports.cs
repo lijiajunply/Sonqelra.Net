@@ -60,7 +60,14 @@ public static class Exports
             }
             catch (Exception e)
             {
-                throw new ExportException($"{plan.Format} export failed: {e.Message}", plan.Span, e);
+                var diagnostic = (e as Sonqelra.Core.TabException)?.Diagnostic;
+                var source = diagnostic?.Source;
+                var span = source is null ? plan.Span : new Span(source.Filename,
+                    new Position(source.StartLine, source.StartColumn), new Position(source.EndLine, source.EndColumn));
+                var locations = diagnostic?.Related?.Select(r => r.Source ?? r.NoteSource).Where(s => s is not null)
+                    .Select(s => $"{s!.Filename}:{s.StartLine}:{s.StartColumn}").ToArray() ?? [];
+                var suffix = locations.Length == 0 ? "" : $" (related: {string.Join(", ", locations)})";
+                throw new ExportException($"{plan.Format} export failed: {e.Message}{suffix}", span, e);
             }
         }
     }

@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Text.RegularExpressions;
 using Sonqelra.Core;
 using Sonqelra.Backends;
+using Sonqelra.Tablature;
 
 namespace Sonqelra.Lang;
 
@@ -26,6 +27,8 @@ public static class Compiler
 {
     private static readonly HashSet<string> Builtins = ["note", "rest", "transpose", "repeat", "chord", "sequence"];
     private static SemanticException Fail(Node n, string message) => new(message, n.Span);
+    private static TabSourceSpan SourceSpan(Node n) => new(n.Span.Filename, n.Span.Start.Line, n.Span.Start.Column,
+        n.Span.End.Line, n.Span.End.Column);
 
     private static string TypeOf(object v) => v switch
     {
@@ -153,6 +156,17 @@ public static class Compiler
     private static object Call(Node n, string name, List<object> args, Dictionary<string, object> named,
         Dictionary<string, object> env)
     {
+        if (name == "tab" && !env.ContainsKey(name))
+        {
+            if (args.Count != 1 || named.Count == 0 || named.Keys.Any(k => k is not ("string" or "fret" or "min_fret" or "max_fret")))
+                throw Fail(n, "tab expects music and named guitar constraints");
+            var music = (Music)Require(n, args[0], "Music");
+            int? str = named.TryGetValue("string", out var s) ? Int(Require(n, s, "Int")) : null;
+            int? fret = named.TryGetValue("fret", out var f) ? Int(Require(n, f, "Int")) : null;
+            int? lower = named.TryGetValue("min_fret", out var min) ? Int(Require(n, min, "Int")) : null;
+            int? upper = named.TryGetValue("max_fret", out var max) ? Int(Require(n, max, "Int")) : null;
+            return new ConstrainedMusic(music, str, fret, SourceSpan(n), lower, upper);
+        }
         if (name is "chord" or "sequence")
         {
             if (args.Count != 1 || !named.ContainsKey("duration") ||
@@ -163,7 +177,7 @@ public static class Compiler
             var velocity = named.TryGetValue("velocity", out var v) ? Int(Require(n, v, "Int")) : 80;
             if (duration <= 0 || velocity is < 0 or > 127) throw Fail(n, "Invalid duration or velocity");
             var notes = pitches.Select(Music (p) => new Note(p, duration * 4, velocity)).ToArray();
-            return name == "chord" ? new Core.Parallel(notes) : new Sequence(notes);
+            return new SourcedMusic(name == "chord" ? new Core.Parallel(notes) : new Sequence(notes), SourceSpan(n));
         }
 
         if (named.Count != 0) throw Fail(n, "Named arguments are not supported here");
@@ -178,7 +192,7 @@ public static class Compiler
                 var duration = Number(Require(n, args[1], "Number"));
                 var velocity = args.Count == 3 ? Int(Require(n, args[2], "Int")) : 80;
                 if (duration <= 0 || velocity is < 0 or > 127) throw Fail(n, "Invalid duration or velocity");
-                return new Note(pitch, duration, velocity);
+                return new SourcedMusic(new Note(pitch, duration, velocity), SourceSpan(n));
             }
 
             if (name == "rest")
@@ -327,6 +341,15 @@ public static class Compiler
             void Check(string actual, string expected)
             {
                 if (!Accepts(actual, expected)) throw Fail(n, $"Expected {expected}, got {actual}");
+            }
+
+            if (name == "tab" && !env.ContainsKey(name))
+            {
+                if (args.Count != 1 || named.Count == 0 || named.Keys.Any(k => k is not ("string" or "fret" or "min_fret" or "max_fret")))
+                    throw Fail(n, "tab expects music and named guitar constraints");
+                Check(args[0], "Music");
+                foreach (var value in named.Values) Check(value, "Int");
+                return "Music";
             }
 
             if (name is "chord" or "sequence")
@@ -540,7 +563,7 @@ public static class Compiler
                                     {
                                         var p = Pitch.Parse(pitch);
                                         _ = p.Midi;
-                                        notes.Add(new Note(p, duration, vel));
+                                        notes.Add(new SourcedMusic(new Note(p, duration, vel), SourceSpan(note)));
                                     }
                                     catch (ArgumentException ex)
                                     {
@@ -575,8 +598,25 @@ public static class Compiler
                                     throw Fail(capo, "Unsupported capo");
                                 var fretCount = options.TryGetValue("frets", out var fretNode) ? (System.Numerics.BigInteger)fretNode.Value! : 22;
                                 if (fretCount <= 0 || fretCount > int.MaxValue) throw Fail(fretNode!, "frets must be positive and fit in an integer");
+                                int? ReadFret(string name)
+                                {
+                                    if (!options.TryGetValue(name, out var field)) return null;
+                                    var value = (BigInteger)field.Value!;
+                                    if (value < 0 || value > fretCount) throw Fail(field, $"{name} must be within the guitar fret range");
+                                    return (int)value;
+                                }
+                                var minFret = ReadFret("min_fret") ?? 0;
+                                var maxFret = ReadFret("max_fret");
+                                var preferredFret = ReadFret("preferred_fret");
+                                if (maxFret is not null && minFret > maxFret) throw Fail(options["min_fret"], "min_fret must not exceed max_fret");
+                                var preferOpen = false;
+                                if (options.TryGetValue("prefer_open", out var open))
+                                {
+                                    if ((string)open.Value! is not ("true" or "false")) throw Fail(open, "prefer_open must be true or false");
+                                    preferOpen = (string)open.Value! == "true";
+                                }
                                 if (isPercussion) throw Fail(tab, "Percussion tracks cannot use tablature");
-                                settings = new TablatureSettings(GuitarConfig.Standard((int)fretCount));
+                                settings = new TablatureSettings(GuitarConfig.Standard((int)fretCount), minFret, maxFret, preferredFret, preferOpen);
                             }
                             var track = new Track(music, (string)parts["instrument"].Value!, (string)n.Value!,
                                 isPercussion, tablature: settings);

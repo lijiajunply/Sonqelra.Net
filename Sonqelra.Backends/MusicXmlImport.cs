@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Numerics;
 using System.Xml.Linq;
+using System.Xml;
 using Sonqelra.Core;
+using Sonqelra.Tablature;
 
 namespace Sonqelra.Backends;
 
@@ -10,7 +12,7 @@ public static partial class MusicXml
     /// <summary>Read timed notes and metadata from an uncompressed partwise MusicXML file.</summary>
     public static Score Import(string path)
     {
-        var root = XDocument.Load(path).Root ?? throw new ArgumentException("Empty MusicXML document");
+        var root = XDocument.Load(path, LoadOptions.SetLineInfo).Root ?? throw new ArgumentException("Empty MusicXML document");
         if (root.Name.LocalName != "score-partwise") throw new ArgumentException("Only MusicXML score-partwise is supported");
         IEnumerable<XElement> Children(XElement e, string name) => e.Elements().Where(x => x.Name.LocalName == name);
         XElement? Child(XElement e, string name) => Children(e, name).FirstOrDefault();
@@ -40,7 +42,9 @@ public static partial class MusicXml
             int divisions = 0;
             Rational position = 0;
             var notes = new List<Music>();
-            var ties = new Dictionary<(string Voice, Pitch Pitch), (Rational Start, Rational Duration)>();
+            var ties = new Dictionary<(string Voice, Pitch Pitch, int? String),
+                (Rational Start, Rational Duration, int? Fret, TabSourceSpan NoteSource, TabSourceSpan? ConstraintSource,
+                 IReadOnlyList<TabSourceSpan> RelatedSources)>();
             foreach (var measure in Children(part, "measure"))
             {
                 var start = position;
@@ -96,23 +100,66 @@ public static partial class MusicXml
                             if (cursor > end) end = cursor;
                             if (Child(item, "pitch") is { } pitchElement)
                             {
+                                var lineInfo = (IXmlLineInfo)item;
+                                var noteSource = new TabSourceSpan(path, lineInfo.LineNumber, lineInfo.LinePosition,
+                                    lineInfo.LineNumber, lineInfo.LinePosition + 1);
                                 var alter = DecimalRational(Text(pitchElement, "alter") ?? "0");
                                 if (alter.Denominator != BigInteger.One) throw new ArgumentException("Microtonal MusicXML pitches are not supported");
                                 var step = Text(pitchElement, "step") ?? "";
                                 if (step.Length != 1) throw new ArgumentException("Invalid pitch step");
                                 var pitch = new Pitch(step[0], (int)alter.Numerator, Int(Text(pitchElement, "octave")));
                                 _ = pitch.Midi;
-                                var key = (Text(item, "voice") ?? "1", pitch);
+                                var technical = Child(Child(item, "notations") ?? new XElement("notations"), "technical");
+                                var stringText = technical is null ? null : Text(technical, "string");
+                                var fretText = technical is null ? null : Text(technical, "fret");
+                                if (fretText is not null && stringText is null) throw new ArgumentException("MusicXML fret requires a string");
+                                int? stringNumber = stringText is null ? null : Int(stringText);
+                                int? fret = fretText is null ? null : Int(fretText);
+                                TabSourceSpan? constraintSource = stringNumber is null ? null : noteSource;
+                                IReadOnlyList<TabSourceSpan> relatedSources = [];
+                                if (stringNumber is < 1 or > 6 || fret is < 0) throw new ArgumentException("Invalid MusicXML guitar string or fret");
+                                var key = (Text(item, "voice") ?? "1", pitch, stringNumber);
                                 var types = Children(item, "tie").Select(t => (string?)t.Attribute("type")).ToHashSet();
                                 if (types.Contains("stop"))
                                 {
-                                    if (!ties.Remove(key, out var old)) throw new ArgumentException("Unmatched MusicXML tie stop");
+                                    if (!ties.ContainsKey(key))
+                                    {
+                                        var matching = ties.Keys.Where(k => k.Voice == key.Item1 && k.Pitch == pitch &&
+                                            (stringNumber is null || k.String is null)).ToArray();
+                                        if (matching.Length != 1) throw new ArgumentException("Unmatched or ambiguous MusicXML tie stop");
+                                        key = matching[0];
+                                    }
+                                    if (stringNumber is null) stringNumber = key.Item3;
+                                    var old = ties[key];
+                                    ties.Remove(key);
                                     if (old.Start + old.Duration != noteStart) throw new ArgumentException("Non-contiguous MusicXML tie");
+                                    if (old.Fret is not null && fret is not null && old.Fret != fret)
+                                        throw new ArgumentException("Conflicting MusicXML tied guitar positions");
+                                    fret ??= old.Fret;
+                                    if (constraintSource is not null && old.ConstraintSource is not null)
+                                        relatedSources = [..old.RelatedSources, old.ConstraintSource];
+                                    else
+                                    {
+                                        relatedSources = old.RelatedSources;
+                                        constraintSource ??= old.ConstraintSource;
+                                    }
+                                    noteSource = old.NoteSource;
                                     noteStart = old.Start;
                                     duration += old.Duration;
+                                    key = (Text(item, "voice") ?? "1", pitch, stringNumber);
                                 }
-                                if (types.Contains("start")) ties[key] = (noteStart, duration);
-                                else notes.Add(new Sequence([new Rest(noteStart), new Note(pitch, duration, 80)]));
+                                if (types.Contains("start"))
+                                {
+                                    if (!ties.TryAdd(key, (noteStart, duration, fret, noteSource, constraintSource, relatedSources)))
+                                        throw new ArgumentException("Ambiguous MusicXML tie start");
+                                }
+                                else
+                                {
+                                    Music note = new SourcedMusic(new Note(pitch, duration, 80), noteSource);
+                                    if (stringNumber is { } number) note = new ConstrainedMusic(note, number, fret, constraintSource,
+                                        relatedSources: relatedSources);
+                                    notes.Add(new Sequence([new Rest(noteStart), note]));
+                                }
                             }
                             else if (Child(item, "rest") == null) throw new ArgumentException("Unsupported MusicXML note without pitch or rest");
                             break;

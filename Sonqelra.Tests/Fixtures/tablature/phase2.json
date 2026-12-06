@@ -1,0 +1,2270 @@
+{
+  "contract_version": 9,
+  "cases": [
+    {
+      "id": "same_pitch",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature { frets 22 }\n play note(E4, 1) | note(E4, 1)\n }\n}",
+      "budget": {},
+      "status": "success",
+      "optimal": true,
+      "expansions": 25,
+      "candidates": 10,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          5
+        ]
+      ],
+      "cost": 16,
+      "code": null,
+      "states_generated": 25,
+      "peak_states": 20,
+      "xml_notes": [
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "chord": false,
+          "ties": [],
+          "string": 1,
+          "fret": 0
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "chord": true,
+          "ties": [],
+          "string": 2,
+          "fret": 5
+        },
+        {
+          "measure": 1,
+          "pitch": null,
+          "duration": [
+            3,
+            1
+          ],
+          "voice": 1,
+          "chord": false,
+          "ties": [],
+          "string": null,
+          "fret": null
+        }
+      ],
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [],
+      "diagnostic": null
+    },
+    {
+      "id": "bass",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature { frets 22 }\n play tab(note(E2, 3), string: 6) | (note(E4, 1) + note(F4, 1) + note(G4, 1))\n }\n}",
+      "budget": {},
+      "status": "success",
+      "optimal": true,
+      "expansions": 56,
+      "candidates": 16,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": [
+        [
+          6,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "cost": 15,
+      "code": null,
+      "states_generated": 16,
+      "peak_states": 5,
+      "xml_notes": [
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            2
+          ],
+          "duration": [
+            3,
+            1
+          ],
+          "voice": 1,
+          "chord": false,
+          "ties": [],
+          "string": 6,
+          "fret": 0
+        },
+        {
+          "measure": 1,
+          "pitch": null,
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "chord": false,
+          "ties": [],
+          "string": null,
+          "fret": null
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 2,
+          "chord": false,
+          "ties": [],
+          "string": 1,
+          "fret": 0
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "F",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 2,
+          "chord": false,
+          "ties": [],
+          "string": 1,
+          "fret": 1
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "G",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 2,
+          "chord": false,
+          "ties": [],
+          "string": 1,
+          "fret": 3
+        },
+        {
+          "measure": 1,
+          "pitch": null,
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 2,
+          "chord": false,
+          "ties": [],
+          "string": null,
+          "fret": null
+        }
+      ],
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            3,
+            1
+          ],
+          "midi": 40,
+          "velocity": 80
+        },
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            1,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 65,
+          "velocity": 80
+        },
+        {
+          "start": [
+            2,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 67,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [
+        {
+          "event": 0,
+          "string": 6,
+          "fret": null,
+          "min_fret": null,
+          "max_fret": null,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              5,
+              7
+            ],
+            "end": [
+              5,
+              34
+            ]
+          },
+          "related_sources": []
+        }
+      ],
+      "diagnostic": null
+    },
+    {
+      "id": "handoff",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature { frets 22 }\n play tab(note(E4, 1), string: 1) + tab(note(E4, 1), string: 1)\n }\n}",
+      "budget": {},
+      "status": "success",
+      "optimal": true,
+      "expansions": 2,
+      "candidates": 2,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "cost": 0,
+      "code": null,
+      "states_generated": 2,
+      "peak_states": 1,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            1,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [
+        {
+          "event": 0,
+          "string": 1,
+          "fret": null,
+          "min_fret": null,
+          "max_fret": null,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              5,
+              7
+            ],
+            "end": [
+              5,
+              34
+            ]
+          },
+          "related_sources": []
+        },
+        {
+          "event": 1,
+          "string": 1,
+          "fret": null,
+          "min_fret": null,
+          "max_fret": null,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              5,
+              37
+            ],
+            "end": [
+              5,
+              64
+            ]
+          },
+          "related_sources": []
+        }
+      ],
+      "diagnostic": null
+    },
+    {
+      "id": "conflict",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature { frets 22 }\n play tab(note(E4, 2), string: 1) | tab(note(E4, 1), string: 1)\n }\n}",
+      "budget": {},
+      "status": "no_solution",
+      "optimal": true,
+      "expansions": 1,
+      "candidates": 2,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": null,
+      "cost": null,
+      "code": "TAB_NO_SOLUTION",
+      "states_generated": 1,
+      "peak_states": 1,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            2,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [
+        {
+          "event": 0,
+          "string": 1,
+          "fret": null,
+          "min_fret": null,
+          "max_fret": null,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              5,
+              7
+            ],
+            "end": [
+              5,
+              34
+            ]
+          },
+          "related_sources": []
+        },
+        {
+          "event": 1,
+          "string": 1,
+          "fret": null,
+          "min_fret": null,
+          "max_fret": null,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              5,
+              37
+            ],
+            "end": [
+              5,
+              64
+            ]
+          },
+          "related_sources": []
+        }
+      ],
+      "diagnostic": {
+        "code": "TAB_NO_SOLUTION",
+        "ref": [
+          0,
+          1
+        ],
+        "source": {
+          "filename": "phase2.sonqelra",
+          "start": [
+            5,
+            37
+          ],
+          "end": [
+            5,
+            64
+          ]
+        },
+        "note_source": {
+          "filename": "phase2.sonqelra",
+          "start": [
+            5,
+            41
+          ],
+          "end": [
+            5,
+            52
+          ]
+        },
+        "related": [
+          {
+            "ref": [
+              0,
+              0
+            ],
+            "source": {
+              "filename": "phase2.sonqelra",
+              "start": [
+                5,
+                7
+              ],
+              "end": [
+                5,
+                34
+              ]
+            },
+            "note_source": {
+              "filename": "phase2.sonqelra",
+              "start": [
+                5,
+                11
+              ],
+              "end": [
+                5,
+                22
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "pruned_incomplete",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature { frets 22 }\n play note(E4, 1) | note(E4, 1)\n }\n}",
+      "budget": {
+        "max_candidates": 1
+      },
+      "status": "budget_exhausted",
+      "optimal": false,
+      "expansions": 1,
+      "candidates": 10,
+      "pruned_candidates": 8,
+      "pruned_states": 0,
+      "positions": null,
+      "cost": null,
+      "code": "TAB_BUDGET_EXHAUSTED",
+      "states_generated": 1,
+      "peak_states": 1,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [],
+      "diagnostic": {
+        "code": "TAB_BUDGET_EXHAUSTED",
+        "ref": null,
+        "source": null,
+        "note_source": null,
+        "related": []
+      }
+    },
+    {
+      "id": "limited_legal",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature { frets 22 }\n play note(E4, 1)\n }\n}",
+      "budget": {
+        "max_expansions": 1
+      },
+      "status": "success",
+      "optimal": false,
+      "expansions": 1,
+      "candidates": 5,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": [
+        [
+          1,
+          0
+        ]
+      ],
+      "cost": 0,
+      "code": "TAB_BUDGET_EXHAUSTED",
+      "states_generated": 1,
+      "peak_states": 1,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [],
+      "diagnostic": {
+        "code": "TAB_BUDGET_EXHAUSTED",
+        "ref": null,
+        "source": null,
+        "note_source": null,
+        "related": []
+      }
+    },
+    {
+      "id": "limited_unknown",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature { frets 22 }\n play note(E4, 1) + note(E4, 1)\n }\n}",
+      "budget": {
+        "max_expansions": 1
+      },
+      "status": "budget_exhausted",
+      "optimal": false,
+      "expansions": 1,
+      "candidates": 10,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": null,
+      "cost": null,
+      "code": "TAB_BUDGET_EXHAUSTED",
+      "states_generated": 1,
+      "peak_states": 1,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            1,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [],
+      "diagnostic": {
+        "code": "TAB_BUDGET_EXHAUSTED",
+        "ref": null,
+        "source": null,
+        "note_source": null,
+        "related": []
+      }
+    },
+    {
+      "id": "state_pruned",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature { frets 22 }\n play note(E4, 1) + note(F4, 1)\n }\n}",
+      "budget": {
+        "max_states": 2
+      },
+      "status": "success",
+      "optimal": false,
+      "expansions": 15,
+      "candidates": 10,
+      "pruned_candidates": 0,
+      "pruned_states": 6,
+      "positions": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "cost": 3,
+      "code": "TAB_BUDGET_EXHAUSTED",
+      "states_generated": 10,
+      "peak_states": 5,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            1,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 65,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [],
+      "diagnostic": {
+        "code": "TAB_BUDGET_EXHAUSTED",
+        "ref": null,
+        "source": null,
+        "note_source": null,
+        "related": []
+      }
+    },
+    {
+      "id": "fretted_span",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 22\n }\n play tab(note(E4, 1), string: 2, fret: 5) | tab(note(F4, 1), string: 1, fret: 1)\n }\n}",
+      "budget": {},
+      "status": "success",
+      "optimal": true,
+      "expansions": 2,
+      "candidates": 2,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": [
+        [
+          2,
+          5
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "cost": 19,
+      "code": null,
+      "states_generated": 2,
+      "peak_states": 1,
+      "xml_notes": [
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "chord": false,
+          "ties": [],
+          "string": 2,
+          "fret": 5
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "F",
+            0,
+            4
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "chord": true,
+          "ties": [],
+          "string": 1,
+          "fret": 1
+        },
+        {
+          "measure": 1,
+          "pitch": null,
+          "duration": [
+            3,
+            1
+          ],
+          "voice": 1,
+          "chord": false,
+          "ties": [],
+          "string": null,
+          "fret": null
+        }
+      ],
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 65,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [
+        {
+          "event": 0,
+          "string": 2,
+          "fret": 5,
+          "min_fret": null,
+          "max_fret": null,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              7,
+              7
+            ],
+            "end": [
+              7,
+              43
+            ]
+          },
+          "related_sources": []
+        },
+        {
+          "event": 1,
+          "string": 1,
+          "fret": 1,
+          "min_fret": null,
+          "max_fret": null,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              7,
+              46
+            ],
+            "end": [
+              7,
+              82
+            ]
+          },
+          "related_sources": []
+        }
+      ],
+      "diagnostic": null
+    },
+    {
+      "id": "soft_preferred",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 22\n preferred_fret 4\n }\n play note(E4, 1)\n }\n}",
+      "budget": {},
+      "status": "success",
+      "optimal": true,
+      "expansions": 5,
+      "candidates": 5,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": [
+        [
+          2,
+          5
+        ]
+      ],
+      "cost": 7,
+      "code": null,
+      "states_generated": 5,
+      "peak_states": 5,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": 4,
+        "prefer_open": false
+      },
+      "constraints": [],
+      "diagnostic": null
+    },
+    {
+      "id": "hard_range_wins",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 22\n max_fret 0\n preferred_fret 5\n }\n play note(E4, 1)\n }\n}",
+      "budget": {},
+      "status": "success",
+      "optimal": true,
+      "expansions": 1,
+      "candidates": 1,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": [
+        [
+          1,
+          0
+        ]
+      ],
+      "cost": 10,
+      "code": null,
+      "states_generated": 1,
+      "peak_states": 1,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": 0,
+        "preferred_fret": 5,
+        "prefer_open": false
+      },
+      "constraints": [],
+      "diagnostic": null
+    },
+    {
+      "id": "prefer_open",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n frets 22\n preferred_fret 4\n prefer_open true\n }\n play note(E4, 1)\n }\n}",
+      "budget": {},
+      "status": "success",
+      "optimal": true,
+      "expansions": 5,
+      "candidates": 5,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": [
+        [
+          1,
+          0
+        ]
+      ],
+      "cost": 8,
+      "code": null,
+      "states_generated": 5,
+      "peak_states": 5,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": 4,
+        "prefer_open": true
+      },
+      "constraints": [],
+      "diagnostic": null
+    },
+    {
+      "id": "seven_simultaneous",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature { frets 22 }\n play note(E2, 2) | note(A2, 2) | note(D3, 2) | note(G3, 2) | note(B3, 2) | note(E4, 2) | note(G4, 2)\n }\n}",
+      "budget": {},
+      "status": "no_solution",
+      "optimal": true,
+      "expansions": 6,
+      "candidates": 25,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": null,
+      "cost": null,
+      "code": "TAB_NO_SOLUTION",
+      "states_generated": 6,
+      "peak_states": 1,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            2,
+            1
+          ],
+          "midi": 40,
+          "velocity": 80
+        },
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            2,
+            1
+          ],
+          "midi": 45,
+          "velocity": 80
+        },
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            2,
+            1
+          ],
+          "midi": 50,
+          "velocity": 80
+        },
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            2,
+            1
+          ],
+          "midi": 55,
+          "velocity": 80
+        },
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            2,
+            1
+          ],
+          "midi": 59,
+          "velocity": 80
+        },
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            2,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            2,
+            1
+          ],
+          "midi": 67,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [],
+      "diagnostic": {
+        "code": "TAB_NO_SOLUTION",
+        "ref": [
+          0,
+          6
+        ],
+        "source": {
+          "filename": "phase2.sonqelra",
+          "start": [
+            5,
+            91
+          ],
+          "end": [
+            5,
+            102
+          ]
+        },
+        "note_source": {
+          "filename": "phase2.sonqelra",
+          "start": [
+            5,
+            91
+          ],
+          "end": [
+            5,
+            102
+          ]
+        },
+        "related": [
+          {
+            "ref": [
+              0,
+              0
+            ],
+            "source": null,
+            "note_source": {
+              "filename": "phase2.sonqelra",
+              "start": [
+                5,
+                7
+              ],
+              "end": [
+                5,
+                18
+              ]
+            }
+          },
+          {
+            "ref": [
+              0,
+              1
+            ],
+            "source": null,
+            "note_source": {
+              "filename": "phase2.sonqelra",
+              "start": [
+                5,
+                21
+              ],
+              "end": [
+                5,
+                32
+              ]
+            }
+          },
+          {
+            "ref": [
+              0,
+              2
+            ],
+            "source": null,
+            "note_source": {
+              "filename": "phase2.sonqelra",
+              "start": [
+                5,
+                35
+              ],
+              "end": [
+                5,
+                46
+              ]
+            }
+          },
+          {
+            "ref": [
+              0,
+              3
+            ],
+            "source": null,
+            "note_source": {
+              "filename": "phase2.sonqelra",
+              "start": [
+                5,
+                49
+              ],
+              "end": [
+                5,
+                60
+              ]
+            }
+          },
+          {
+            "ref": [
+              0,
+              4
+            ],
+            "source": null,
+            "note_source": {
+              "filename": "phase2.sonqelra",
+              "start": [
+                5,
+                63
+              ],
+              "end": [
+                5,
+                74
+              ]
+            }
+          },
+          {
+            "ref": [
+              0,
+              5
+            ],
+            "source": null,
+            "note_source": {
+              "filename": "phase2.sonqelra",
+              "start": [
+                5,
+                77
+              ],
+              "end": [
+                5,
+                88
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sustained_conflict",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature { frets 22 }\n play tab(note(E4, 2), string: 1) | (rest(1) + tab(note(E4, 1), string: 1))\n }\n}",
+      "budget": {},
+      "status": "no_solution",
+      "optimal": true,
+      "expansions": 1,
+      "candidates": 2,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": null,
+      "cost": null,
+      "code": "TAB_NO_SOLUTION",
+      "states_generated": 1,
+      "peak_states": 1,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            2,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            1,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [
+        {
+          "event": 0,
+          "string": 1,
+          "fret": null,
+          "min_fret": null,
+          "max_fret": null,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              5,
+              7
+            ],
+            "end": [
+              5,
+              34
+            ]
+          },
+          "related_sources": []
+        },
+        {
+          "event": 1,
+          "string": 1,
+          "fret": null,
+          "min_fret": null,
+          "max_fret": null,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              5,
+              48
+            ],
+            "end": [
+              5,
+              75
+            ]
+          },
+          "related_sources": []
+        }
+      ],
+      "diagnostic": {
+        "code": "TAB_NO_SOLUTION",
+        "ref": [
+          0,
+          1
+        ],
+        "source": {
+          "filename": "phase2.sonqelra",
+          "start": [
+            5,
+            48
+          ],
+          "end": [
+            5,
+            75
+          ]
+        },
+        "note_source": {
+          "filename": "phase2.sonqelra",
+          "start": [
+            5,
+            52
+          ],
+          "end": [
+            5,
+            63
+          ]
+        },
+        "related": [
+          {
+            "ref": [
+              0,
+              0
+            ],
+            "source": {
+              "filename": "phase2.sonqelra",
+              "start": [
+                5,
+                7
+              ],
+              "end": [
+                5,
+                34
+              ]
+            },
+            "note_source": {
+              "filename": "phase2.sonqelra",
+              "start": [
+                5,
+                11
+              ],
+              "end": [
+                5,
+                22
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "arpeggio",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature { frets 22 }\n play note(E3, 1) + note(G3, 1) + note(B3, 1)\n }\n}",
+      "budget": {},
+      "status": "success",
+      "optimal": true,
+      "expansions": 35,
+      "candidates": 12,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": [
+        [
+          4,
+          2
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "cost": 8,
+      "code": null,
+      "states_generated": 12,
+      "peak_states": 5,
+      "xml_notes": [
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            3
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "chord": false,
+          "ties": [],
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "G",
+            0,
+            3
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "chord": false,
+          "ties": [],
+          "string": 3,
+          "fret": 0
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "B",
+            0,
+            3
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "chord": false,
+          "ties": [],
+          "string": 2,
+          "fret": 0
+        },
+        {
+          "measure": 1,
+          "pitch": null,
+          "duration": [
+            1,
+            1
+          ],
+          "voice": 1,
+          "chord": false,
+          "ties": [],
+          "string": null,
+          "fret": null
+        }
+      ],
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 52,
+          "velocity": 80
+        },
+        {
+          "start": [
+            1,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 55,
+          "velocity": 80
+        },
+        {
+          "start": [
+            2,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 59,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [],
+      "diagnostic": null
+    },
+    {
+      "id": "tied_unison",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature { frets 22 }\n play tab(note(E4, 6), string: 1, fret: 0) | tab(note(E4, 6), string: 2, fret: 5)\n }\n}",
+      "budget": {},
+      "status": "success",
+      "optimal": true,
+      "expansions": 2,
+      "candidates": 2,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          5
+        ]
+      ],
+      "cost": 16,
+      "code": null,
+      "states_generated": 2,
+      "peak_states": 1,
+      "xml_notes": [
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            4,
+            1
+          ],
+          "voice": 1,
+          "chord": false,
+          "ties": [
+            "start"
+          ],
+          "string": 1,
+          "fret": 0
+        },
+        {
+          "measure": 1,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            4,
+            1
+          ],
+          "voice": 1,
+          "chord": true,
+          "ties": [
+            "start"
+          ],
+          "string": 2,
+          "fret": 5
+        },
+        {
+          "measure": 2,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            2,
+            1
+          ],
+          "voice": 1,
+          "chord": false,
+          "ties": [
+            "stop"
+          ],
+          "string": 1,
+          "fret": 0
+        },
+        {
+          "measure": 2,
+          "pitch": [
+            "E",
+            0,
+            4
+          ],
+          "duration": [
+            2,
+            1
+          ],
+          "voice": 1,
+          "chord": true,
+          "ties": [
+            "stop"
+          ],
+          "string": 2,
+          "fret": 5
+        },
+        {
+          "measure": 2,
+          "pitch": null,
+          "duration": [
+            2,
+            1
+          ],
+          "voice": 1,
+          "chord": false,
+          "ties": [],
+          "string": null,
+          "fret": null
+        }
+      ],
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            6,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            6,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [
+        {
+          "event": 0,
+          "string": 1,
+          "fret": 0,
+          "min_fret": null,
+          "max_fret": null,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              5,
+              7
+            ],
+            "end": [
+              5,
+              43
+            ]
+          },
+          "related_sources": []
+        },
+        {
+          "event": 1,
+          "string": 2,
+          "fret": 5,
+          "min_fret": null,
+          "max_fret": null,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              5,
+              46
+            ],
+            "end": [
+              5,
+              82
+            ]
+          },
+          "related_sources": []
+        }
+      ],
+      "diagnostic": null
+    },
+    {
+      "id": "fragment_fret_range",
+      "source": "score \"Fixture\" {\n let range = tab(note(E4, 1), min_fret: 5, max_fret: 6)\n let locked = tab(range, string: 2)\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature { frets 22 }\n play repeat(locked, 2)\n }\n}",
+      "budget": {},
+      "status": "success",
+      "optimal": true,
+      "expansions": 2,
+      "candidates": 2,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": [
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          5
+        ]
+      ],
+      "cost": 10,
+      "code": null,
+      "states_generated": 2,
+      "peak_states": 1,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        },
+        {
+          "start": [
+            1,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 80
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [
+        {
+          "event": 0,
+          "string": 2,
+          "fret": null,
+          "min_fret": 5,
+          "max_fret": 6,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              2,
+              14
+            ],
+            "end": [
+              2,
+              56
+            ]
+          },
+          "related_sources": [
+            {
+              "filename": "phase2.sonqelra",
+              "start": [
+                3,
+                15
+              ],
+              "end": [
+                3,
+                36
+              ]
+            }
+          ]
+        },
+        {
+          "event": 1,
+          "string": 2,
+          "fret": null,
+          "min_fret": 5,
+          "max_fret": 6,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              2,
+              14
+            ],
+            "end": [
+              2,
+              56
+            ]
+          },
+          "related_sources": [
+            {
+              "filename": "phase2.sonqelra",
+              "start": [
+                3,
+                15
+              ],
+              "end": [
+                3,
+                36
+              ]
+            }
+          ]
+        }
+      ],
+      "diagnostic": null
+    },
+    {
+      "id": "melody_velocity_and_locks",
+      "source": "score \"Fixture\" {\n melody hook {\n  E4:1/4@97\n  F4:1/4@64\n }\n let picked = tab(hook, string: 2, min_fret: 5, max_fret: 6)\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature { frets 22 }\n  play repeat(picked, 2)\n }\n}",
+      "budget": {},
+      "status": "success",
+      "optimal": true,
+      "expansions": 4,
+      "candidates": 4,
+      "pruned_candidates": 0,
+      "pruned_states": 0,
+      "positions": [
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          6
+        ]
+      ],
+      "cost": 28,
+      "code": null,
+      "states_generated": 4,
+      "peak_states": 1,
+      "events": [
+        {
+          "start": [
+            0,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 97
+        },
+        {
+          "start": [
+            1,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 65,
+          "velocity": 64
+        },
+        {
+          "start": [
+            2,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 64,
+          "velocity": 97
+        },
+        {
+          "start": [
+            3,
+            1
+          ],
+          "duration": [
+            1,
+            1
+          ],
+          "midi": 65,
+          "velocity": 64
+        }
+      ],
+      "settings": {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "capo": 0,
+        "frets": 22,
+        "min_fret": 0,
+        "max_fret": null,
+        "preferred_fret": null,
+        "prefer_open": false
+      },
+      "constraints": [
+        {
+          "event": 0,
+          "string": 2,
+          "fret": null,
+          "min_fret": 5,
+          "max_fret": 6,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              6,
+              15
+            ],
+            "end": [
+              6,
+              61
+            ]
+          },
+          "related_sources": []
+        },
+        {
+          "event": 1,
+          "string": 2,
+          "fret": null,
+          "min_fret": 5,
+          "max_fret": 6,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              6,
+              15
+            ],
+            "end": [
+              6,
+              61
+            ]
+          },
+          "related_sources": []
+        },
+        {
+          "event": 2,
+          "string": 2,
+          "fret": null,
+          "min_fret": 5,
+          "max_fret": 6,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              6,
+              15
+            ],
+            "end": [
+              6,
+              61
+            ]
+          },
+          "related_sources": []
+        },
+        {
+          "event": 3,
+          "string": 2,
+          "fret": null,
+          "min_fret": 5,
+          "max_fret": 6,
+          "source": {
+            "filename": "phase2.sonqelra",
+            "start": [
+              6,
+              15
+            ],
+            "end": [
+              6,
+              61
+            ]
+          },
+          "related_sources": []
+        }
+      ],
+      "diagnostic": null
+    }
+  ]
+}

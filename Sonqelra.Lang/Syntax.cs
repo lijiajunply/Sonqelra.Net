@@ -21,7 +21,10 @@ public sealed class SemanticException(string message, Span span, Exception? inne
     : SonqelraException(message, span, inner);
 
 public sealed class ExportException(string message, Span span, Exception? inner = null)
-    : SonqelraException(message, span, inner);
+    : SonqelraException(message, span, inner)
+{
+    public Sonqelra.Core.TabDiagnostic? Diagnostic => (InnerException as Sonqelra.Core.TabException)?.Diagnostic;
+}
 
 public sealed record Token(string Kind, string Value, Span Span);
 
@@ -323,9 +326,10 @@ public sealed class Parser(IReadOnlyList<Token> tokens)
             while (!Is("}"))
             {
                 var field = Take("IDENT");
-                if (field.Value is not ("tuning" or "frets" or "capo" or "fingering" or "display"))
+                if (field.Value is not ("tuning" or "frets" or "capo" or "fingering" or "display" or
+                    "min_fret" or "max_fret" or "preferred_fret" or "prefer_open"))
                     throw new ParseException("Unknown tablature field", field.Span);
-                var value = Take(field.Value is "frets" or "capo" ? "INT" : "IDENT");
+                var value = Take(field.Value is "frets" or "capo" or "min_fret" or "max_fret" or "preferred_fret" ? "INT" : "IDENT");
                 object parsed = value.Kind == "INT" ? System.Numerics.BigInteger.Parse(value.Value) : value.Value;
                 fields.Add(Make(field.Value, field, parsed));
                 End();

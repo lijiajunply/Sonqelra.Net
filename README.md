@@ -52,13 +52,20 @@ A later score can declare `import score "Title"` and use `score("Title").fn.func
 
 MusicXML import accepts uncompressed `score-partwise` documents, including pitched notes, rests, chords, multiple voices, ties and MIDI instruments. Note velocity defaults to 80. Grace notes, microtones and unpitched percussion notes are unsupported; repeat markings, lyrics and other notation are not converted.
 
-### Guitar tablature (phase 1)
+### Guitar tablature
 
-`dotnet run --project examples/GuitarTablature` writes a monophonic TAB MusicXML file.
-The shared DSL example can be run with `dotnet run --project Sonqelra.ConsoleApp -- examples/guitar_tablature.sonqelra`.
-Standard tuning, zero capo, automatic placement and positive physical fret count are supported.
-Use `GuitarArranger.Arrange(score, trackIndex, constraints)` for string/fret constraints and
-`MusicXml.Export(score, path, arrangements)` to reuse a validated snapshot. A positive rest resets
-movement cost; positions are deterministic. Overlapping notes are rejected. Chords and nonstandard
-tuning are future work. The `Sonqelra.Tests/Fixtures/tablature/phase1.json` fixture is version 1,
-copied from the Python repository's `tests/fixtures/tablature/phase1.json`.
+`dotnet run --project examples/GuitarPolyphonic` writes a multi-voice TAB MusicXML file.
+The polyphonic DSL example can be run with `dotnet run --project Sonqelra.ConsoleApp -- examples/guitar_polyphonic.sonqelra`.
+Standard tuning, zero capo, chords, sustained voices, automatic placement and explicit string/fret
+constraints are supported. In DSL, `tab(note(E4, 1), string: 2, fret: 5)` fixes a position;
+`tab(music, min_fret: 5, max_fret: 7)` constrains a fragment's fret range. Track settings can
+also provide a hard fret range and soft `preferred_fret` or `prefer_open` preferences.
+
+`GuitarArranger.Arrange` returns an arrangement with `Optimal` and diagnostics;
+`PolyphonicGuitarArranger.Arrange` additionally exposes search status and budget statistics.
+`MusicXml.Export(score, path, arrangements)` validates snapshots before reusing them.
+The MusicXML importer preserves supported explicit string/fret markings, including uniquely
+matched tied fragments; target tracks still supply their own instrument and tablature settings.
+Nonstandard tuning, nonzero capo and combined standard/TAB staves are future work.
+Shared `phase1.json` (contract 2) and `phase2.json` (contract 9) fixtures are copied from the
+Python repository's `tests/fixtures/tablature/` directory.
