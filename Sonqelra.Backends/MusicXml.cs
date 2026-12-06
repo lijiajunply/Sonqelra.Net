@@ -172,6 +172,31 @@ public static partial class MusicXml
             var part = new XElement("part", new XAttribute("id", $"P{i + 1}"));
             root.Add(part);
             arrangements.TryGetValue(i, out var arrangement);
+            IReadOnlyList<IReadOnlyList<NoteTechnique>> noteTechniques;
+            IReadOnlyList<TabConnection> connections;
+            if (arrangement is not null)
+            {
+                noteTechniques = arrangement.NoteTechniques;
+                connections = arrangement.Connections.Select(connection => new TabConnection(connection.Kind,
+                    connection.FromRef, connection.ToRef, connection.Line, connection.Source)).ToArray();
+            }
+            else
+            {
+                (noteTechniques, connections) = GuitarTechniques.Expand(score.Tracks[i].Music, i);
+                if (connections.Count > 0)
+                    throw new TabException("TAB_TECHNIQUE", "connections require a tablature track",
+                        connections[0].ToRef, source: connections[0].Source);
+                connections = [];
+            }
+            if (noteTechniques.Count > 0 && noteTechniques.Count != events[i].Length)
+                throw new TabException("TAB_STALE", "arrangement techniques do not match its events");
+            var outgoing = new Dictionary<int, TabConnection>();
+            var incoming = new Dictionary<int, TabConnection>();
+            foreach (var connection in connections)
+            {
+                outgoing[connection.FromRef.EventIndex] = connection;
+                incoming[connection.ToRef.EventIndex] = connection;
+            }
             var declarations = arrangement is null ? GuitarAnnotations.Expand(score.Tracks[i].Music, i) : null;
             var display = arrangement?.Settings.Display;
             var dual = display == "standard_and_tab";
@@ -274,7 +299,10 @@ public static partial class MusicXml
                         WriteNote(measure, note, offset - onset, divisions, xmlVoice, note.Start < onset,
                             noteEnd > offset, dual && staff == 1 ? null : arrangement?.Positions[eventIndex], previous is not null &&
                             previous.Start == note.Start && previous.Duration == note.Duration, xmlStaff, writtenOctave,
-                            dual && staff == 2, declarations?.GetValueOrDefault(new TabEventRef(i, eventIndex)));
+                            dual && staff == 2, declarations?.GetValueOrDefault(new TabEventRef(i, eventIndex)),
+                            noteTechniques is { Count: > 0 } && noteTechniques[eventIndex].Count > 0 ? noteTechniques[eventIndex][0] : null,
+                            !(note.Start < onset) ? outgoing.GetValueOrDefault(eventIndex) : null,
+                            !(note.Start < onset) ? incoming.GetValueOrDefault(eventIndex) : null);
                         cursor = offset;
                         previous = note;
                     }
@@ -300,7 +328,8 @@ public static partial class MusicXml
 
     private static void WriteNote(XElement parent, Event? e, Rational duration, BigInteger divisions, int voice,
         bool tieStop, bool tieStart, TabPosition? position = null, bool chord = false, int? staff = null, int writtenOctave = 0, bool silent = false,
-        TabConstraints? declaration = null)
+        TabConstraints? declaration = null, NoteTechnique? technique = null, TabConnection? connectionStart = null,
+        TabConnection? connectionStop = null)
     {
         var note = new XElement("note");
         parent.Add(note);
@@ -365,15 +394,64 @@ public static partial class MusicXml
         if (staff is not null) note.Add(new XElement("staff", staff));
         var stringNumber = position?.String ?? declaration?.String;
         var fret = position?.Fret ?? declaration?.Fret;
-        if (tieStop || tieStart || stringNumber is not null)
+        if (tieStop || tieStart || stringNumber is not null || technique is not null ||
+            connectionStart is not null || connectionStop is not null)
         {
             var notation = new XElement("notations");
             if (tieStop) notation.Add(new XElement("tied", new XAttribute("type", "stop")));
             if (tieStart) notation.Add(new XElement("tied", new XAttribute("type", "start")));
-            if (stringNumber is { } number)
+            foreach (var (connection, marker) in new[] { (connectionStart, "start"), (connectionStop, "stop") })
+                if (connection is not null)
+                    notation.Add(new XElement("slur", new XAttribute("type", marker),
+                        new XAttribute("number", (staff ?? 1).ToString(CultureInfo.InvariantCulture))));
+            foreach (var (connection, marker) in new[] { (connectionStart, "start"), (connectionStop, "stop") })
+                if (connection is { Kind: "slide" })
+                {
+                    var slide = new XElement("slide", new XAttribute("type", marker));
+                    if (connection.Line == "dashed") slide.SetAttributeValue("line-type", "dashed");
+                    notation.Add(slide);
+                }
+            if (stringNumber is not null || technique is not null ||
+                new[] { connectionStart, connectionStop }.Any(c => c is not null && c.Kind != "slide"))
             {
-                var technical = new XElement("technical", new XElement("string", number));
-                if (fret is not null) technical.Add(new XElement("fret", fret));
+                var technical = new XElement("technical");
+                if (stringNumber is { } number)
+                {
+                    technical.Add(new XElement("string", number));
+                    if (fret is not null) technical.Add(new XElement("fret", fret));
+                }
+                void Marker(TabConnection? connection, string marker)
+                {
+                    if (connection is null || connection.Kind == "slide") return;
+                    var element = new XElement(connection.Kind switch
+                    {
+                        "hammer_on" => "hammer-on", "pull_off" => "pull-off",
+                        _ => throw new ArgumentException($"Unsupported connection {connection.Kind}")
+                    });
+                    element.SetAttributeValue("type", marker);
+                    if (connection.Kind == "hammer_on" && marker == "start") element.Value = "H";
+                    else if (connection.Kind == "pull_off" && marker == "start") element.Value = "P";
+                    technical.Add(element);
+                }
+                Marker(connectionStart, "start");
+                Marker(connectionStop, "stop");
+                if (technique is { Kind: "bend" })
+                {
+                    var amount = technique.Target!.Value - e!.Pitch.Midi;
+                    if (amount is < 1 or > TechniqueCatalog.MaxBendSemitones)
+                        throw new TabException("TAB_TECHNIQUE", "bend amount is outside the supported range",
+                            source: technique.Source);
+                    var bend = new XElement("bend", new XElement("bend-alter", amount));
+                    if (technique.Release) bend.Add(new XElement("release"));
+                    technical.Add(bend);
+                }
+                else if (technique is { Kind: "natural_harmonic" })
+                {
+                    technical.Add(new XElement("harmonic", new XElement("natural"),
+                        new XElement("sounding-pitch")));
+                }
+                else if (technique is { Kind: "palm_mute" })
+                    technical.Add(new XElement("other-technical", "PM"));
                 notation.Add(technical);
             }
             note.Add(notation);

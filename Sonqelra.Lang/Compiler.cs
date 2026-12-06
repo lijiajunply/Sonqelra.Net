@@ -33,7 +33,7 @@ public static class Compiler
     private static string TypeOf(object v) => v switch
     {
         TypeValue t => t.Name, Music => "Music", Pitch => "Pitch", Interval => "Interval", Pitch[] => "List<Pitch>",
-        BigInteger => "Int", Rational => "Number", _ => "unknown"
+        bool => "Bool", BigInteger => "Int", Rational => "Number", _ => "unknown"
     };
 
     private static bool Accepts(string actual, string expected) =>
@@ -90,12 +90,15 @@ public static class Compiler
                 var (a, b) = ((BigInteger, BigInteger))n.Value!;
                 if (b <= 0) throw Fail(n, "Number denominator must be positive");
                 return b == 1 ? (object)a : new Rational(a, b);
+            case "string": return (string)n.Value!;
             case "pitch":
                 var p = Pitch.Parse((string)n.Value!);
                 _ = p.Midi;
                 return p;
             case "interval": return new Interval((int)n.Value!);
             case "name":
+                if ((string)n.Value! == "true") return true;
+                if ((string)n.Value! == "false") return false;
                 return env.TryGetValue((string)n.Value!, out var value)
                     ? value
                     : throw Fail(n, $"Unknown name {n.Value}");
@@ -171,6 +174,48 @@ public static class Compiler
             int? lower = named.TryGetValue("min_fret", out var min) ? Int(Require(n, min, "Int")) : null;
             int? upper = named.TryGetValue("max_fret", out var max) ? Int(Require(n, max, "Int")) : null;
             return new ConstrainedMusic(music, str, fret, SourceSpan(n), lower, upper);
+        }
+        if ((name is "hammer_on" or "pull_off" or "slide") && !env.ContainsKey(name))
+        {
+            var allowed = name == "slide" ? new[] { "line" } : Array.Empty<string>();
+            if (args.Count != 2 || named.Keys.Any(k => !allowed.Contains(k)))
+                throw Fail(n, $"{name} expects two music arguments" + (name == "slide" ? " and named line" : ""));
+            var left = (Music)Require(n, args[0], "Music");
+            var right = (Music)Require(n, args[1], "Music");
+            object line = named.TryGetValue("line", out var supplied) ? supplied : "solid";
+            if (line is not string text || text is not ("solid" or "dashed"))
+                throw Fail(n, "slide line must be \"solid\" or \"dashed\"");
+            return name switch
+            {
+                "hammer_on" => GuitarTechniques.HammerOn(left, right, SourceSpan(n)),
+                "pull_off" => GuitarTechniques.PullOff(left, right, SourceSpan(n)),
+                _ => GuitarTechniques.Slide(left, right, text, SourceSpan(n))
+            };
+        }
+        if (name == "bend" && !env.ContainsKey(name))
+        {
+            if (args.Count != 1 || named.Keys.Any(k => k is not ("target" or "release")) ||
+                !named.ContainsKey("target"))
+                throw Fail(n, "bend expects music, named target pitch, and optional release");
+            var music = (Music)Require(n, args[0], "Music");
+            var target = (Pitch)Require(n, named["target"], "Pitch");
+            var release = named.TryGetValue("release", out var releaseValue) &&
+                          (bool)Require(n, releaseValue, "Bool");
+            return GuitarTechniques.Bend(music, target.Midi, release, SourceSpan(n));
+        }
+        if (name == "harmonic" && !env.ContainsKey(name))
+        {
+            if (args.Count != 1 || named.Count != 1 || !named.ContainsKey("node"))
+                throw Fail(n, "harmonic expects music and named node");
+            var music = (Music)Require(n, args[0], "Music");
+            var node = Int(Require(n, named["node"], "Int"));
+            return GuitarTechniques.Harmonic(music, node, SourceSpan(n));
+        }
+        if (name == "mute" && !env.ContainsKey(name))
+        {
+            if (args.Count != 1 || named.Count != 0)
+                throw Fail(n, "mute expects one music argument");
+            return GuitarTechniques.Mute((Music)Require(n, args[0], "Music"), SourceSpan(n));
         }
         if (name is "chord" or "sequence")
         {
@@ -294,8 +339,12 @@ public static class Compiler
         }
 
         if (n.Kind == "interval") return "Interval";
+        if (n.Kind == "string") return "String";
         if (n.Kind == "name")
+        {
+            if ((string)n.Value! is "true" or "false") return "Bool";
             return env.TryGetValue((string)n.Value!, out var v) ? TypeOf(v) : throw Fail(n, $"Unknown name {n.Value}");
+        }
         if (n.Kind == "list")
         {
             if (n.Children.Count == 0) throw Fail(n, "Pitch list must not be empty");
@@ -360,6 +409,42 @@ public static class Compiler
                     throw Fail(n, "tab expects music and named guitar constraints");
                 Check(args[0], "Music");
                 foreach (var value in named.Values) Check(value, "Int");
+                return "Music";
+            }
+            if ((name is "hammer_on" or "pull_off" or "slide") && !env.ContainsKey(name))
+            {
+                var allowed = name == "slide" ? new[] { "line" } : Array.Empty<string>();
+                if (args.Count != 2 || named.Keys.Any(k => !allowed.Contains(k)))
+                    throw Fail(n, $"{name} expects two music arguments" + (name == "slide" ? " and named line" : ""));
+                Check(args[0], "Music");
+                Check(args[1], "Music");
+                if (named.TryGetValue("line", out var line) && line != "String")
+                    throw Fail(n, "slide line must be a string literal");
+                return "Music";
+            }
+            if (name == "bend" && !env.ContainsKey(name))
+            {
+                if (args.Count != 1 || named.Keys.Any(k => k is not ("target" or "release")) ||
+                    !named.ContainsKey("target"))
+                    throw Fail(n, "bend expects music, named target pitch, and optional release");
+                Check(args[0], "Music");
+                Check(named["target"], "Pitch");
+                if (named.TryGetValue("release", out var release)) Check(release, "Bool");
+                return "Music";
+            }
+            if (name == "harmonic" && !env.ContainsKey(name))
+            {
+                if (args.Count != 1 || named.Count != 1 || !named.ContainsKey("node"))
+                    throw Fail(n, "harmonic expects music and named node");
+                Check(args[0], "Music");
+                Check(named["node"], "Int");
+                return "Music";
+            }
+            if (name == "mute" && !env.ContainsKey(name))
+            {
+                if (args.Count != 1 || named.Count != 0)
+                    throw Fail(n, "mute expects one music argument");
+                Check(args[0], "Music");
                 return "Music";
             }
 

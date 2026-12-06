@@ -511,6 +511,12 @@ public sealed class Parser(IReadOnlyList<Token> tokens)
             return Make("pitch", s, s.Value);
         }
 
+        if (Is("STRING"))
+        {
+            Take();
+            return Make("string", s, s.Value);
+        }
+
         if (Is("INTERVAL"))
         {
             Take();

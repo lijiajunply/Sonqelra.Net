@@ -1,12 +1,24 @@
 using System.Numerics;
 using System.Text;
 using Sonqelra.Core;
+using Sonqelra.Tablature;
 
 namespace Sonqelra.Backends;
 
 public static class Midi
 {
     private sealed record Message(long Tick, int Order, byte[] Data);
+
+    private sealed class TechniquePlan(IReadOnlyList<IReadOnlyList<NoteTechnique>> techniques,
+        IReadOnlyList<TabConnection> connections, IReadOnlyList<Event> events, bool bendLike)
+    {
+        public IReadOnlyList<IReadOnlyList<NoteTechnique>> Techniques { get; } = techniques;
+        public IReadOnlyList<TabConnection> Connections { get; } = connections;
+        public IReadOnlyList<Event> Events { get; } = events;
+        public bool BendLike { get; } = bendLike;
+        public int[] Assignment { get; set; } = [];
+        public int[] Channels { get; set; } = [];
+    }
 
     private static byte[] Be(int value, int length)
     {
@@ -42,39 +54,172 @@ public static class Midi
         return (long)ticks.Numerator;
     }
 
-    public static void Export(Score score, string path)
+    public static void Export(Score score, string path, bool techniquePlayback = false, int bendRange = 2)
     {
+        if (bendRange is < 1 or > 24)
+            throw new ArgumentException("bend_range must be an integer from 1 to 24");
         var channels = Enumerable.Range(0, 16).Where(c => c != 9).ToArray();
         if (score.Tracks.Count(t => !t.IsPercussion) > 15)
             throw new ArgumentException("MIDI export supports at most 15 melodic tracks");
         if (score.Tracks.Where(t => t.IsPercussion).Select(t => t.InstrumentToMidiProgram()).Distinct().Count() > 1)
             throw new ArgumentException("MIDI percussion tracks sharing channel 10 must use the same program");
+        var trackEvents = score.Tracks.Select(track => (IReadOnlyList<Event>)track.Music.IterEvents().ToArray()).ToArray();
+        var plans = new TechniquePlan?[score.Tracks.Count];
+        var melodicChannels = new Queue<int>(channels);
+        if (techniquePlayback)
+        {
+            var melodicNeeded = 0;
+            for (var index = 0; index < score.Tracks.Count; index++)
+            {
+                var track = score.Tracks[index];
+                var (techniques, connections) = GuitarTechniques.Expand(track.Music, index);
+                if (techniques.Count != trackEvents[index].Count)
+                    throw new TabException("TAB_TECHNIQUE", "technique snapshot does not match the event stream");
+                var bendLike = techniques.Any(items => items.Count > 0 && items[0].Kind == "bend") ||
+                    connections.Any(connection => connection.Kind == "slide");
+                var plan = new TechniquePlan(techniques, connections, trackEvents[index], bendLike);
+                if (bendLike)
+                {
+                    if (track.IsPercussion)
+                        throw new TabException("TAB_MIDI_BEND_CONFLICT", "percussion cannot use bend or slide playback");
+                    if (track.Controls.Any(control => control is PitchBend))
+                        throw new TabException("TAB_MIDI_BEND_CONFLICT",
+                            "explicit pitch bend conflicts with technique playback");
+                    var ends = new List<Rational>();
+                    plan.Assignment = new int[trackEvents[index].Count];
+                    foreach (var eventIndex in Enumerable.Range(0, trackEvents[index].Count)
+                                 .OrderBy(i => trackEvents[index][i].Start)
+                                 .ThenBy(i => trackEvents[index][i].Pitch.Midi).ThenBy(i => i))
+                    {
+                        var note = trackEvents[index][eventIndex];
+                        var slot = ends.FindIndex(end => end <= note.Start);
+                        if (slot < 0)
+                        {
+                            slot = ends.Count;
+                            ends.Add(0);
+                        }
+
+                        ends[slot] = note.Start + note.Duration;
+                        plan.Assignment[eventIndex] = slot;
+                    }
+
+                    melodicNeeded += ends.Count;
+                }
+                else
+                {
+                    melodicNeeded += 1;
+                }
+
+                plans[index] = plan;
+            }
+
+            if (melodicNeeded > channels.Length)
+                throw new TabException("TAB_MIDI_CHANNELS",
+                    $"technique playback needs {melodicNeeded} melodic channels, only {channels.Length} are available");
+            for (var index = 0; index < score.Tracks.Count; index++)
+            {
+                var plan = plans[index]!;
+                plan.Channels = score.Tracks[index].IsPercussion
+                    ? [9]
+                    : Enumerable.Range(0, plan.BendLike ? plan.Assignment.Distinct().Count() : 1)
+                        .Select(_ => melodicChannels.Dequeue()).ToArray();
+            }
+
+            for (var index = 0; index < score.Tracks.Count; index++)
+            {
+                var plan = plans[index]!;
+                for (var noteIndex = 0; noteIndex < plan.Techniques.Count; noteIndex++)
+                    foreach (var technique in plan.Techniques[noteIndex])
+                    {
+                        if (technique.Kind != "bend") continue;
+                        var amount = technique.Target!.Value - plan.Events[noteIndex].Pitch.Midi;
+                        if (amount < 1 || amount > bendRange)
+                            throw new TabException("TAB_MIDI_BEND_RANGE",
+                                $"bend exceeds the {bendRange}-semitone MIDI bend range", source: technique.Source);
+                    }
+
+                foreach (var connection in plan.Connections)
+                {
+                    if (connection.Kind != "slide") continue;
+                    var amount = Math.Abs(plan.Events[connection.ToRef.EventIndex].Pitch.Midi -
+                                          plan.Events[connection.FromRef.EventIndex].Pitch.Midi);
+                    if (amount > bendRange)
+                        throw new TabException("TAB_MIDI_BEND_RANGE",
+                            $"slide exceeds the {bendRange}-semitone MIDI bend range", connection.ToRef,
+                            source: connection.Source);
+                }
+            }
+        }
+
+        int Wheel(Rational amount)
+        {
+            var value = (int)Math.Round((double)amount / bendRange * 8192, MidpointRounding.ToEven);
+            return Math.Clamp(value, -8192, 8191);
+        }
+
+        long RampTick(Rational position, long start, long end)
+        {
+            var value = Math.Round((double)(position * 480), MidpointRounding.ToEven);
+            return Math.Min(end, Math.Max(start, (long)value));
+        }
+
         using var stream = new MemoryStream();
         stream.Write("MThd"u8);
         stream.Write(Be(6, 4));
         stream.Write(Be(1, 2));
         stream.Write(Be(score.Tracks.Count, 2));
         stream.Write(Be(480, 2));
-        int next = 0;
-        for (int index = 0; index < score.Tracks.Count; index++)
+        for (var index = 0; index < score.Tracks.Count; index++)
         {
             var track = score.Tracks[index];
-            int channel = track.IsPercussion ? 9 : channels[next++];
+            var plan = plans[index];
+            int channel;
+            int[] trackChannels;
+            int[] eventChannels;
+            IReadOnlyList<IReadOnlyList<NoteTechnique>> techniques;
+            IReadOnlyList<TabConnection> connections;
+            if (plan is null)
+            {
+                channel = track.IsPercussion ? 9 : melodicChannels.Dequeue();
+                trackChannels = [channel];
+                eventChannels = Enumerable.Repeat(channel, trackEvents[index].Count).ToArray();
+                techniques = [];
+                connections = [];
+            }
+            else
+            {
+                trackChannels = plan.Channels;
+                channel = trackChannels[0];
+                eventChannels = plan.BendLike
+                    ? plan.Assignment.Select(slot => trackChannels[slot]).ToArray()
+                    : Enumerable.Repeat(channel, trackEvents[index].Count).ToArray();
+                techniques = plan.Techniques;
+                connections = plan.Connections;
+            }
+
             var events = new List<Message>();
             void Add(long tick, int order, params byte[] data) => events.Add(new(tick, order, data));
             Add(0, 0, Meta(3, Encoding.UTF8.GetBytes(track.Name)));
-            Add(0, 0, (byte)(0xc0 | channel), (byte)track.InstrumentToMidiProgram());
-            foreach (var c in track.Controls)
+            foreach (var item in trackChannels)
+                Add(0, 0, (byte)(0xc0 | item), (byte)track.InstrumentToMidiProgram());
+            foreach (var control in track.Controls)
             {
-                if (c is ControlChange cc)
-                    Add(ToTicks(cc.Start), 0, (byte)(0xb0 | channel), (byte)cc.Control, (byte)cc.Value);
-                else if (c is PitchBend pb)
+                byte[] Data(int item) => control switch
                 {
-                    int value = pb.Pitch + 8192;
-                    Add(ToTicks(pb.Start), 0, (byte)(0xe0 | channel), (byte)(value & 127), (byte)(value >> 7));
-                }
-                else throw new ArgumentException("Unsupported track control");
+                    ControlChange cc => [(byte)(0xb0 | item), (byte)cc.Control, (byte)cc.Value],
+                    PitchBend pb => PitchBendData(item, pb.Pitch),
+                    _ => throw new ArgumentException("Unsupported track control")
+                };
+                foreach (var item in trackChannels) Add(ToTicks(control.Start), 0, Data(item));
             }
+
+            if (plan is { BendLike: true })
+                foreach (var item in trackChannels)
+                {
+                    foreach (var (controller, value) in new[] { (101, 0), (100, 0), (6, bendRange), (38, 0) })
+                        Add(0, 0, (byte)(0xb0 | item), (byte)controller, (byte)value);
+                    Add(0, 0, PitchBendData(item, 0));
+                }
 
             if (index == 0)
             {
@@ -95,16 +240,68 @@ public static class Midi
                 }
             }
 
-            var intervals = new Dictionary<int, List<(long Start, long End)>>();
-            foreach (var note in track.Music.IterEvents())
+            var outgoing = new Dictionary<int, TabConnection>();
+            var incoming = new Dictionary<int, TabConnection>();
+            foreach (var connection in connections)
             {
+                outgoing[connection.FromRef.EventIndex] = connection;
+                incoming[connection.ToRef.EventIndex] = connection;
+            }
+
+            var intervals = new Dictionary<int, List<(long Start, long End)>>();
+            for (var eventIndex = 0; eventIndex < trackEvents[index].Count; eventIndex++)
+            {
+                var note = trackEvents[index][eventIndex];
                 if (note.Velocity == 0) throw new ArgumentException("MIDI note-on velocity must be between 1 and 127");
                 long start = ToTicks(note.Start), end = ToTicks(note.Start + note.Duration);
                 int pitch = note.Pitch.Midi;
                 if (!intervals.TryGetValue(pitch, out var spans)) intervals[pitch] = spans = [];
                 spans.Add((start, end));
-                Add(start, 1, (byte)(0x90 | channel), (byte)pitch, (byte)note.Velocity);
-                Add(end, 0, (byte)(0x80 | channel), (byte)pitch, 0);
+                var item = eventChannels[eventIndex];
+                var velocity = note.Velocity;
+                var techniquesHere = techniques.Count > 0 ? techniques[eventIndex] : Array.Empty<NoteTechnique>();
+                if (techniquesHere.Count > 0 && techniquesHere[0].Kind == "palm_mute")
+                    velocity = Math.Max(1, velocity * 3 / 5);
+                if (incoming.TryGetValue(eventIndex, out var incomingConnection) &&
+                    incomingConnection.Kind is "hammer_on" or "pull_off")
+                    velocity = Math.Max(1, velocity * 3 / 4);
+                Add(start, 8, (byte)(0x90 | item), (byte)pitch, (byte)velocity);
+                if (techniquesHere.Count > 0 && techniquesHere[0].Kind == "bend")
+                {
+                    var technique = techniquesHere[0];
+                    var amount = technique.Target!.Value - pitch;
+                    var quarter = RampTick(note.Start + note.Duration / 4, start, end);
+                    var attack = RampTick(note.Start + note.Duration / 2, start, end);
+                    var quarterWheel = Wheel(amount / 2);
+                    var attackWheel = Wheel(amount);
+                    Add(start, 0, PitchBendData(item, 0));
+                    if (quarter > start)
+                        Add(quarter, 0, PitchBendData(item, quarterWheel));
+                    if (attack > Math.Max(start, quarter))
+                        Add(attack, 0, PitchBendData(item, attackWheel));
+                    Add(end, 1, (byte)(0x80 | item), (byte)pitch, 0);
+                    Add(end, 2, PitchBendData(item, 0));
+                }
+                else
+                {
+                    Add(end, 1, (byte)(0x80 | item), (byte)pitch, 0);
+                }
+
+                if (outgoing.TryGetValue(eventIndex, out var outgoingConnection) &&
+                    outgoingConnection.Kind == "slide")
+                {
+                    var amount = trackEvents[index][outgoingConnection.ToRef.EventIndex].Pitch.Midi - pitch;
+                    var near = RampTick(note.Start + note.Duration * new Rational(3, 4), start, end);
+                    var far = RampTick(note.Start + note.Duration * new Rational(7, 8), start, end);
+                    var nearWheel = Wheel(amount / 2);
+                    var farWheel = Wheel(amount);
+                    if (near > start)
+                        Add(near, 0, PitchBendData(item, 0));
+                    if (far > Math.Max(start, near))
+                        Add(far, 0, PitchBendData(item, nearWheel));
+                    Add(end, 0, PitchBendData(item, farWheel));
+                    Add(end, 2, PitchBendData(item, 0));
+                }
             }
 
             foreach (var spans in intervals.Values)
@@ -116,7 +313,7 @@ public static class Midi
             }
 
             long endTick = Math.Max(ToTicks(track.Music.Duration), events.Max(e => e.Tick));
-            Add(endTick, 2, Meta(0x2f, []));
+            Add(endTick, 9, Meta(0x2f, []));
             using var body = new MemoryStream();
             long previous = 0;
             foreach (var e in events.OrderBy(e => e.Tick).ThenBy(e => e.Order))
@@ -133,6 +330,12 @@ public static class Midi
         }
 
         File.WriteAllBytes(path, stream.ToArray());
+    }
+
+    private static byte[] PitchBendData(int channel, int pitch)
+    {
+        int value = pitch + 8192;
+        return [(byte)(0xe0 | channel), (byte)(value & 127), (byte)(value >> 7)];
     }
 
     private sealed record MidiEvent(long Tick, int Track, int Kind, int Channel, int A, int B, string? Text = null);

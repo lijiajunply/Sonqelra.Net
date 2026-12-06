@@ -10,6 +10,96 @@ namespace Sonqelra.Backends;
 
 public static partial class MusicXml
 {
+    private sealed record NoteMark(string Kind, string Marker, string Number, string Line);
+
+    private sealed record TieNote(Rational Start, Rational Duration, int? Fret, TabSourceSpan NoteSource,
+        TabSourceSpan? ConstraintSource, IReadOnlyList<TabSourceSpan> RelatedSources,
+        IReadOnlyList<NoteTechnique> Techniques, IReadOnlyList<NoteMark> Marks);
+
+    private static (IReadOnlyList<NoteTechnique> Techniques, IReadOnlyList<NoteMark> Marks) NoteTechniques(
+        XElement? technical, XElement? notations, Pitch pitch, TabSourceSpan noteSource)
+    {
+        TabException Unsupported(string message) => new("TAB_TECHNIQUE", message, source: noteSource);
+        var allowed = new HashSet<string>
+        {
+            "string", "fret", "hammer-on", "pull-off", "bend", "harmonic", "fingering", "other-technical"
+        };
+        if (technical is not null)
+            foreach (var child in technical.Elements())
+                if (!allowed.Contains(child.Name.LocalName))
+                    throw Unsupported($"Unsupported MusicXML technical element {child.Name.LocalName}");
+        Rational DecimalRational(string value)
+        {
+            decimal number = decimal.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture);
+            var bits = decimal.GetBits(number);
+            var integer = ((BigInteger)(uint)bits[2] << 64) | ((BigInteger)(uint)bits[1] << 32) | (uint)bits[0];
+            if ((bits[3] & int.MinValue) != 0) integer = -integer;
+            return new Rational(integer, BigInteger.Pow(10, (bits[3] >> 16) & 0x7f));
+        }
+        XElement? Child(XElement e, string name) => e.Elements().FirstOrDefault(x => x.Name.LocalName == name);
+        string? Text(XElement e, string name) => Child(e, name)?.Value;
+        var techniques = new List<NoteTechnique>();
+        var bend = technical is null ? null : Child(technical, "bend");
+        if (bend is not null)
+        {
+            if (Child(bend, "pre-bend") is not null || Child(bend, "with-bar") is not null)
+                throw Unsupported("Unsupported MusicXML pre-bend or whammy-bar bend");
+            var alter = DecimalRational(Text(bend, "bend-alter") ?? "0");
+            if (alter.Denominator != BigInteger.One || alter <= 0)
+                throw Unsupported("Unsupported MusicXML bend amount");
+            techniques.Add(new NoteTechnique("bend", pitch.Midi + (int)alter.Numerator,
+                release: Child(bend, "release") is not null, source: noteSource));
+        }
+        var harmonic = technical is null ? null : Child(technical, "harmonic");
+        if (harmonic is not null)
+        {
+            if (Child(harmonic, "artificial") is not null)
+                throw Unsupported("Unsupported MusicXML artificial harmonic");
+            if (Child(harmonic, "natural") is null)
+                throw Unsupported("Unsupported MusicXML harmonic type");
+            var fretText = technical is null ? null : Text(technical, "fret");
+            if (fretText is null) throw Unsupported("Natural harmonic requires a fret node");
+            techniques.Add(new NoteTechnique("natural_harmonic", node: int.Parse(fretText, CultureInfo.InvariantCulture),
+                source: noteSource));
+        }
+        foreach (var element in technical?.Elements().Where(x => x.Name.LocalName == "other-technical") ?? [])
+        {
+            var text = (element.Value ?? "").Trim().ToUpperInvariant();
+            if (text != "PM") throw Unsupported($"Unsupported MusicXML playing technique {text}");
+            techniques.Add(new NoteTechnique("palm_mute", source: noteSource));
+        }
+        if (techniques.Count > 1)
+            throw Unsupported("Multiple performance techniques on one MusicXML note are not supported");
+        var marks = new List<NoteMark>();
+        foreach (var (name, kind) in new[] { ("hammer-on", "hammer_on"), ("pull-off", "pull_off") })
+            foreach (var element in technical?.Elements().Where(x => x.Name.LocalName == name) ?? [])
+            {
+                var marker = (string?)element.Attribute("type");
+                if (marker is not ("start" or "stop"))
+                    throw Unsupported($"MusicXML {name} requires type start or stop");
+                marks.Add(new NoteMark(kind, marker, (string?)element.Attribute("number") ?? "1", "solid"));
+            }
+        foreach (var element in notations?.Elements().Where(x => x.Name.LocalName == "slide") ?? [])
+        {
+            var marker = (string?)element.Attribute("type");
+            if (marker is not ("start" or "stop"))
+                throw Unsupported("MusicXML slide requires type start or stop");
+            var line = (string?)element.Attribute("line-type") ?? "solid";
+            if (line is not ("solid" or "dashed"))
+                throw Unsupported("Unsupported MusicXML slide line type");
+            marks.Add(new NoteMark("slide", marker, (string?)element.Attribute("number") ?? "1", line));
+        }
+        return (techniques.AsReadOnly(), marks.AsReadOnly());
+    }
+
+    private static IReadOnlyList<NoteTechnique> MergeTechniques(IReadOnlyList<NoteTechnique> left,
+        IReadOnlyList<NoteTechnique> right, TabSourceSpan noteSource)
+    {
+        if (left.Count == 0) return right;
+        if (right.Count == 0 || left.SequenceEqual(right)) return left;
+        throw new TabException("TAB_TECHNIQUE", "Conflicting MusicXML techniques on a tied note", source: noteSource);
+    }
+
     /// <summary>Read timed notes and metadata from an uncompressed partwise MusicXML file.</summary>
     public static Score Import(string path)
     {
@@ -90,9 +180,10 @@ public static partial class MusicXml
             int staves = 1; int? alternateStaff = null;
             var transpositions = new Dictionary<int, int>();
             var pairedNotes = new[] { new Dictionary<(Rational, Rational, int, string), int>(), new Dictionary<(Rational, Rational, int, string), int>() };
-            var ties = new Dictionary<(string Voice, Pitch Pitch, int? String),
-                (Rational Start, Rational Duration, int? Fret, TabSourceSpan NoteSource, TabSourceSpan? ConstraintSource,
-                 IReadOnlyList<TabSourceSpan> RelatedSources)>();
+            var noteTechniques = new List<IReadOnlyList<NoteTechnique>>();
+            var noteMarks = new List<IReadOnlyList<NoteMark>>();
+            var noteLocations = new List<TabSourceSpan>();
+            var ties = new Dictionary<(string Voice, Pitch Pitch, int? String), TieNote>();
             foreach (var measure in Children(part, "measure"))
             {
                 var start = position;
@@ -215,7 +306,8 @@ public static partial class MusicXml
                                     pairs[pairKey] = pairs.GetValueOrDefault(pairKey) + 1;
                                     if (staffNumber == 1) break;
                                 }
-                                var technical = Child(Child(item, "notations") ?? new XElement("notations"), "technical");
+                                var notations = Child(item, "notations");
+                                var technical = notations is null ? null : Child(notations, "technical");
                                 var stringText = technical is null ? null : Text(technical, "string");
                                 var fretText = technical is null ? null : Text(technical, "fret");
                                 if (fretText is not null && stringText is null) throw new ArgumentException("MusicXML fret requires a string");
@@ -225,9 +317,10 @@ public static partial class MusicXml
                                 TabSourceSpan? constraintSource = stringNumber is null ? null : noteSource;
                                 IReadOnlyList<TabSourceSpan> relatedSources = [];
                                 if (stringNumber is < 1 or > 6 || fret is < 0) throw new ArgumentException("Invalid MusicXML guitar string or fret");
+                                var (techniques, marks) = NoteTechniques(technical, notations, pitch, noteSource);
                                 var key = (Text(item, "voice") ?? "1", pitch, stringNumber);
                                 var tieElements = Children(item, "tie").ToArray();
-                                if (tieElements.Length == 0 && Child(item, "notations") is { } notations)
+                                if (tieElements.Length == 0 && notations is not null)
                                     tieElements = Children(notations, "tied").ToArray();
                                 var types = tieElements.Select(t => (string?)t.Attribute("type")).ToHashSet();
                                 if (types.Contains("stop"))
@@ -253,6 +346,8 @@ public static partial class MusicXml
                                         relatedSources = old.RelatedSources;
                                         constraintSource ??= old.ConstraintSource;
                                     }
+                                    techniques = MergeTechniques(old.Techniques, techniques, old.NoteSource);
+                                    marks = old.Marks.Concat(marks).Distinct().ToArray();
                                     noteSource = old.NoteSource;
                                     noteStart = old.Start;
                                     duration += old.Duration;
@@ -260,7 +355,8 @@ public static partial class MusicXml
                                 }
                                 if (types.Contains("start"))
                                 {
-                                    if (!ties.TryAdd(key, (noteStart, duration, fret, noteSource, constraintSource, relatedSources)))
+                                    if (!ties.TryAdd(key, new TieNote(noteStart, duration, fret, noteSource, constraintSource,
+                                            relatedSources, techniques, marks)))
                                         throw new ArgumentException("Ambiguous MusicXML tie start");
                                 }
                                 else
@@ -269,6 +365,9 @@ public static partial class MusicXml
                                     if (stringNumber is { } number) note = new ConstrainedMusic(note, number, fret, constraintSource,
                                         relatedSources: relatedSources);
                                     notes.Add(new Sequence([new Rest(noteStart), note]));
+                                    noteTechniques.Add(techniques);
+                                    noteMarks.Add(marks);
+                                    noteLocations.Add(noteSource);
                                 }
                             }
                             else if (Child(item, "rest") == null) throw new ArgumentException("Unsupported MusicXML note without pitch or rest");
@@ -278,6 +377,35 @@ public static partial class MusicXml
                 position = end;
             }
             if (ties.Count != 0) throw new ArgumentException("Unclosed MusicXML tie");
+            var pendingMarks = new Dictionary<(string Kind, string Number), (int Index, string Line)>();
+            var connections = new List<TabConnection>();
+            for (var noteIndex = 0; noteIndex < noteMarks.Count; noteIndex++)
+                foreach (var mark in noteMarks[noteIndex])
+                {
+                    var markKey = (mark.Kind, mark.Number);
+                    if (mark.Marker == "start")
+                    {
+                        if (!pendingMarks.TryAdd(markKey, (noteIndex, mark.Line)))
+                            throw new TabException("TAB_TECHNIQUE", $"Duplicate MusicXML {mark.Kind} start",
+                                source: noteLocations[noteIndex]);
+                        continue;
+                    }
+                    if (!pendingMarks.Remove(markKey, out var pendingMark))
+                        throw new TabException("TAB_TECHNIQUE", $"Unmatched MusicXML {mark.Kind} stop",
+                            source: noteLocations[noteIndex]);
+                    if (pendingMark.Index >= noteIndex)
+                        throw new TabException("TAB_TECHNIQUE", "MusicXML technique endpoints are out of order",
+                            source: noteLocations[noteIndex]);
+                    var line = pendingMark.Line == "dashed" || mark.Line == "dashed" ? "dashed" : "solid";
+                    connections.Add(new TabConnection(mark.Kind, new TabEventRef(0, pendingMark.Index),
+                        new TabEventRef(0, noteIndex), line, noteLocations[noteIndex], [noteLocations[pendingMark.Index]]));
+                }
+            if (pendingMarks.Count != 0)
+            {
+                var first = pendingMarks.Values.OrderBy(value => value.Index).First();
+                throw new TabException("TAB_TECHNIQUE", "Unclosed MusicXML technique connection",
+                    source: noteLocations[first.Index]);
+            }
             if (staves == 2 && (alternateStaff != 2 || pairedNotes[0].Count != pairedNotes[1].Count ||
                                 pairedNotes[0].Any(pair => pairedNotes[1].GetValueOrDefault(pair.Key) != pair.Value)))
                 throw new ArgumentException("Ambiguous MusicXML alternate staff association");
@@ -321,7 +449,10 @@ public static partial class MusicXml
                 settings = new TablatureSettings(new GuitarConfig(Math.Max(22, checked(guitarCapo + maxFret)), guitarTuning, guitarCapo),
                     display: staves == 2 ? "standard_and_tab" : "tab");
             }
-            tracks.Add(new Track(new Sonqelra.Core.Parallel(notes), Instruments.GeneralMidi[program - 1], Text(info, "part-name") ?? id, channel == 10, tablature: settings));
+            Music music = new Sonqelra.Core.Parallel(notes);
+            if (noteTechniques.Any(items => items.Count > 0) || connections.Count > 0)
+                music = new IndexedTechniquesMusic(music, noteTechniques, connections);
+            tracks.Add(new Track(music, Instruments.GeneralMidi[program - 1], Text(info, "part-name") ?? id, channel == 10, tablature: settings));
         }
         if (tracks.Count == 0) throw new ArgumentException("MusicXML score contains no parts");
         var work = Child(root, "work");

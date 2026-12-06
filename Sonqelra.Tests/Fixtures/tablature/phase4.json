@@ -1,0 +1,761 @@
+{
+  "contract_version": 4,
+  "notes": [
+    "Shared Python/C# phase 4 contract. \"natural_harmonic_transpose\" is an intentional structured-diagnostic boundary: a fixed harmonic node cannot follow a semitone transposition that leaves its sounding pitch unplayable.",
+    "Expected techniques use the inspect JSON shape used by both implementations."
+  ],
+  "cases": [
+    {
+      "id": "hammer_on_legal",
+      "technique": "hammer_on",
+      "variant": "legal",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play hammer_on(tab(note(E4, 1), string: 1, fret: 0), tab(note(G4, 1), string: 1, fret: 3))\n }\n}",
+      "status": "success",
+      "midis": [
+        64,
+        67
+      ],
+      "positions": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "cost": 9,
+      "techniques": [
+        [],
+        []
+      ],
+      "connections": [
+        {
+          "kind": "hammer_on",
+          "from": 0,
+          "to": 1,
+          "from_string": 1,
+          "from_fret": 0,
+          "to_string": 1,
+          "to_fret": 3,
+          "line": "solid"
+        }
+      ]
+    },
+    {
+      "id": "hammer_on_repeat",
+      "technique": "hammer_on",
+      "variant": "repeat",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play repeat(hammer_on(tab(note(E4, 1), string: 1, fret: 0), tab(note(G4, 1), string: 1, fret: 3)), 2)\n }\n}",
+      "status": "success",
+      "midis": [
+        64,
+        67,
+        64,
+        67
+      ],
+      "positions": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "cost": 24,
+      "techniques": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "connections": [
+        {
+          "kind": "hammer_on",
+          "from": 0,
+          "to": 1,
+          "from_string": 1,
+          "from_fret": 0,
+          "to_string": 1,
+          "to_fret": 3,
+          "line": "solid"
+        },
+        {
+          "kind": "hammer_on",
+          "from": 2,
+          "to": 3,
+          "from_string": 1,
+          "from_fret": 0,
+          "to_string": 1,
+          "to_fret": 3,
+          "line": "solid"
+        }
+      ]
+    },
+    {
+      "id": "hammer_on_transpose",
+      "technique": "hammer_on",
+      "variant": "transpose",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play transpose(hammer_on(tab(note(E4, 1), string: 1), tab(note(G4, 1), string: 1)), 2)\n }\n}",
+      "status": "success",
+      "midis": [
+        66,
+        69
+      ],
+      "positions": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          5
+        ]
+      ],
+      "cost": 13,
+      "techniques": [
+        [],
+        []
+      ],
+      "connections": [
+        {
+          "kind": "hammer_on",
+          "from": 0,
+          "to": 1,
+          "from_string": 1,
+          "from_fret": 2,
+          "to_string": 1,
+          "to_fret": 5,
+          "line": "solid"
+        }
+      ]
+    },
+    {
+      "id": "hammer_on_invalid",
+      "technique": "hammer_on",
+      "variant": "invalid",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play hammer_on(tab(note(G4, 1), string: 1, fret: 3), tab(note(F4, 1), string: 1, fret: 1))\n }\n}",
+      "status": "error",
+      "error_code": "TAB_TECHNIQUE",
+      "error_event": 1
+    },
+    {
+      "id": "pull_off_legal",
+      "technique": "pull_off",
+      "variant": "legal",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play pull_off(tab(note(G4, 1), string: 1, fret: 3), tab(note(E4, 1), string: 1, fret: 0))\n }\n}",
+      "status": "success",
+      "midis": [
+        67,
+        64
+      ],
+      "positions": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "cost": 9,
+      "techniques": [
+        [],
+        []
+      ],
+      "connections": [
+        {
+          "kind": "pull_off",
+          "from": 0,
+          "to": 1,
+          "from_string": 1,
+          "from_fret": 3,
+          "to_string": 1,
+          "to_fret": 0,
+          "line": "solid"
+        }
+      ]
+    },
+    {
+      "id": "pull_off_repeat",
+      "technique": "pull_off",
+      "variant": "repeat",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play repeat(pull_off(tab(note(G4, 1), string: 1, fret: 3), tab(note(E4, 1), string: 1, fret: 0)), 2)\n }\n}",
+      "status": "success",
+      "midis": [
+        67,
+        64,
+        67,
+        64
+      ],
+      "positions": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "cost": 24,
+      "techniques": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "connections": [
+        {
+          "kind": "pull_off",
+          "from": 0,
+          "to": 1,
+          "from_string": 1,
+          "from_fret": 3,
+          "to_string": 1,
+          "to_fret": 0,
+          "line": "solid"
+        },
+        {
+          "kind": "pull_off",
+          "from": 2,
+          "to": 3,
+          "from_string": 1,
+          "from_fret": 3,
+          "to_string": 1,
+          "to_fret": 0,
+          "line": "solid"
+        }
+      ]
+    },
+    {
+      "id": "pull_off_transpose",
+      "technique": "pull_off",
+      "variant": "transpose",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play transpose(pull_off(tab(note(G4, 1), string: 1), tab(note(E4, 1), string: 1)), 2)\n }\n}",
+      "status": "success",
+      "midis": [
+        69,
+        66
+      ],
+      "positions": [
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "cost": 13,
+      "techniques": [
+        [],
+        []
+      ],
+      "connections": [
+        {
+          "kind": "pull_off",
+          "from": 0,
+          "to": 1,
+          "from_string": 1,
+          "from_fret": 5,
+          "to_string": 1,
+          "to_fret": 2,
+          "line": "solid"
+        }
+      ]
+    },
+    {
+      "id": "pull_off_invalid",
+      "technique": "pull_off",
+      "variant": "invalid",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play pull_off(tab(note(E4, 1), string: 1, fret: 0), tab(note(G4, 1), string: 1, fret: 3))\n }\n}",
+      "status": "error",
+      "error_code": "TAB_TECHNIQUE",
+      "error_event": 1
+    },
+    {
+      "id": "slide_legal",
+      "technique": "slide",
+      "variant": "legal",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play slide(tab(note(E4, 1), string: 1, fret: 0), tab(note(G4, 1), string: 1, fret: 3), line: \"dashed\")\n }\n}",
+      "status": "success",
+      "midis": [
+        64,
+        67
+      ],
+      "positions": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "cost": 9,
+      "techniques": [
+        [],
+        []
+      ],
+      "connections": [
+        {
+          "kind": "slide",
+          "from": 0,
+          "to": 1,
+          "from_string": 1,
+          "from_fret": 0,
+          "to_string": 1,
+          "to_fret": 3,
+          "line": "dashed"
+        }
+      ]
+    },
+    {
+      "id": "slide_repeat",
+      "technique": "slide",
+      "variant": "repeat",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play repeat(slide(tab(note(E4, 1), string: 1, fret: 0), tab(note(G4, 1), string: 1, fret: 3), line: \"dashed\"), 2)\n }\n}",
+      "status": "success",
+      "midis": [
+        64,
+        67,
+        64,
+        67
+      ],
+      "positions": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "cost": 24,
+      "techniques": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "connections": [
+        {
+          "kind": "slide",
+          "from": 0,
+          "to": 1,
+          "from_string": 1,
+          "from_fret": 0,
+          "to_string": 1,
+          "to_fret": 3,
+          "line": "dashed"
+        },
+        {
+          "kind": "slide",
+          "from": 2,
+          "to": 3,
+          "from_string": 1,
+          "from_fret": 0,
+          "to_string": 1,
+          "to_fret": 3,
+          "line": "dashed"
+        }
+      ]
+    },
+    {
+      "id": "slide_transpose",
+      "technique": "slide",
+      "variant": "transpose",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play transpose(slide(tab(note(E4, 1), string: 1), tab(note(G4, 1), string: 1)), 2)\n }\n}",
+      "status": "success",
+      "midis": [
+        66,
+        69
+      ],
+      "positions": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          5
+        ]
+      ],
+      "cost": 13,
+      "techniques": [
+        [],
+        []
+      ],
+      "connections": [
+        {
+          "kind": "slide",
+          "from": 0,
+          "to": 1,
+          "from_string": 1,
+          "from_fret": 2,
+          "to_string": 1,
+          "to_fret": 5,
+          "line": "solid"
+        }
+      ]
+    },
+    {
+      "id": "slide_invalid",
+      "technique": "slide",
+      "variant": "invalid",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play slide(tab(note(E4, 1), string: 1, fret: 0), tab(note(E4, 1), string: 1, fret: 0))\n }\n}",
+      "status": "error",
+      "error_code": "TAB_TECHNIQUE",
+      "error_event": 1
+    },
+    {
+      "id": "bend_legal",
+      "technique": "bend",
+      "variant": "legal",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play bend(tab(note(E4, 1), string: 1, fret: 0), target: F#4, release: true)\n }\n}",
+      "status": "success",
+      "midis": [
+        64
+      ],
+      "positions": [
+        [
+          1,
+          0
+        ]
+      ],
+      "cost": 0,
+      "techniques": [
+        [
+          {
+            "kind": "bend",
+            "target": 66,
+            "release": true
+          }
+        ]
+      ],
+      "connections": []
+    },
+    {
+      "id": "bend_repeat",
+      "technique": "bend",
+      "variant": "repeat",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play repeat(bend(tab(note(E4, 1), string: 1, fret: 0), target: F#4, release: true), 2)\n }\n}",
+      "status": "success",
+      "midis": [
+        64,
+        64
+      ],
+      "positions": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "cost": 0,
+      "techniques": [
+        [
+          {
+            "kind": "bend",
+            "target": 66,
+            "release": true
+          }
+        ],
+        [
+          {
+            "kind": "bend",
+            "target": 66,
+            "release": true
+          }
+        ]
+      ],
+      "connections": []
+    },
+    {
+      "id": "bend_transpose",
+      "technique": "bend",
+      "variant": "transpose",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play transpose(bend(tab(note(E4, 1), string: 1), target: F#4), 2)\n }\n}",
+      "status": "success",
+      "midis": [
+        66
+      ],
+      "positions": [
+        [
+          1,
+          2
+        ]
+      ],
+      "cost": 2,
+      "techniques": [
+        [
+          {
+            "kind": "bend",
+            "target": 68,
+            "release": false
+          }
+        ]
+      ],
+      "connections": []
+    },
+    {
+      "id": "bend_invalid",
+      "technique": "bend",
+      "variant": "invalid",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play bend(tab(note(E4, 1), string: 1, fret: 0), target: E4)\n }\n}",
+      "status": "error",
+      "error_code": "TAB_TECHNIQUE",
+      "error_event": 0
+    },
+    {
+      "id": "natural_harmonic_legal",
+      "technique": "natural_harmonic",
+      "variant": "legal",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play harmonic(note(E3, 1), node: 12)\n }\n}",
+      "status": "success",
+      "midis": [
+        52
+      ],
+      "positions": [
+        [
+          6,
+          12
+        ]
+      ],
+      "cost": 12,
+      "techniques": [
+        [
+          {
+            "kind": "natural_harmonic",
+            "node": 12
+          }
+        ]
+      ],
+      "connections": []
+    },
+    {
+      "id": "natural_harmonic_repeat",
+      "technique": "natural_harmonic",
+      "variant": "repeat",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play repeat(harmonic(note(E3, 1), node: 12), 2)\n }\n}",
+      "status": "success",
+      "midis": [
+        52,
+        52
+      ],
+      "positions": [
+        [
+          6,
+          12
+        ],
+        [
+          6,
+          12
+        ]
+      ],
+      "cost": 24,
+      "techniques": [
+        [
+          {
+            "kind": "natural_harmonic",
+            "node": 12
+          }
+        ],
+        [
+          {
+            "kind": "natural_harmonic",
+            "node": 12
+          }
+        ]
+      ],
+      "connections": []
+    },
+    {
+      "id": "natural_harmonic_transpose",
+      "technique": "natural_harmonic",
+      "variant": "transpose",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play transpose(harmonic(note(E3, 1), node: 12), 12)\n }\n}",
+      "status": "error",
+      "error_code": "TAB_TECHNIQUE",
+      "error_event": 0
+    },
+    {
+      "id": "natural_harmonic_invalid",
+      "technique": "natural_harmonic",
+      "variant": "invalid",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play harmonic(note(E4, 1), node: 12)\n }\n}",
+      "status": "error",
+      "error_code": "TAB_TECHNIQUE",
+      "error_event": 0
+    },
+    {
+      "id": "palm_mute_legal",
+      "technique": "palm_mute",
+      "variant": "legal",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play mute(note(E2, 1) + note(A2, 1))\n }\n}",
+      "status": "success",
+      "midis": [
+        40,
+        45
+      ],
+      "positions": [
+        [
+          6,
+          0
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "cost": 1,
+      "techniques": [
+        [
+          {
+            "kind": "palm_mute"
+          }
+        ],
+        [
+          {
+            "kind": "palm_mute"
+          }
+        ]
+      ],
+      "connections": []
+    },
+    {
+      "id": "palm_mute_repeat",
+      "technique": "palm_mute",
+      "variant": "repeat",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play repeat(mute(note(E2, 1) + note(A2, 1)), 2)\n }\n}",
+      "status": "success",
+      "midis": [
+        40,
+        45,
+        40,
+        45
+      ],
+      "positions": [
+        [
+          6,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "cost": 3,
+      "techniques": [
+        [
+          {
+            "kind": "palm_mute"
+          }
+        ],
+        [
+          {
+            "kind": "palm_mute"
+          }
+        ],
+        [
+          {
+            "kind": "palm_mute"
+          }
+        ],
+        [
+          {
+            "kind": "palm_mute"
+          }
+        ]
+      ],
+      "connections": []
+    },
+    {
+      "id": "palm_mute_transpose",
+      "technique": "palm_mute",
+      "variant": "transpose",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play transpose(mute(tab(note(E2, 1), string: 6) + tab(note(A2, 1), string: 5)), 2)\n }\n}",
+      "status": "success",
+      "midis": [
+        42,
+        47
+      ],
+      "positions": [
+        [
+          6,
+          2
+        ],
+        [
+          5,
+          2
+        ]
+      ],
+      "cost": 5,
+      "techniques": [
+        [
+          {
+            "kind": "palm_mute"
+          }
+        ],
+        [
+          {
+            "kind": "palm_mute"
+          }
+        ]
+      ],
+      "connections": []
+    },
+    {
+      "id": "palm_mute_invalid",
+      "technique": "palm_mute",
+      "variant": "invalid",
+      "source": "score \"Phase 4\" {\n track Guitar {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\ntuning standard\ndisplay tab\n}\n  play bend(mute(note(E4, 1)), target: F#4)\n }\n}",
+      "status": "error",
+      "error_code": "TAB_TECHNIQUE",
+      "error_event": 0
+    }
+  ]
+}

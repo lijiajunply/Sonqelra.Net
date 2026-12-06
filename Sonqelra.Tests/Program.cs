@@ -98,6 +98,116 @@ var tests = new (string Name, Action Test)[]
             finally { File.Delete(xmlPath); }
         }
     }),
+    ("Shared phase four techniques contract", () =>
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "tablature", "phase4.json");
+        using var fixture = JsonDocument.Parse(File.ReadAllText(path));
+        Equal(4, fixture.RootElement.GetProperty("contract_version").GetInt32());
+        var cases = fixture.RootElement.GetProperty("cases").EnumerateArray().ToArray();
+        Equal(24, cases.Length);
+        Equal(string.Join(',', new[] { "bend", "hammer_on", "natural_harmonic", "palm_mute", "pull_off", "slide" }),
+            string.Join(',', cases.Select(c => c.GetProperty("technique").GetString()).Distinct().OrderBy(x => x)));
+        foreach (var variant in new[] { "legal", "repeat", "transpose", "invalid" })
+            Equal(6, cases.Count(c => c.GetProperty("variant").GetString() == variant));
+        static string Positions(TabArrangement result) =>
+            string.Join(',', result.Positions.Select(p => $"{p.String}:{p.Fret}"));
+        static string Techniques(TabArrangement result) =>
+            string.Join('|', result.NoteTechniques.Select(items => string.Join(';', items.Select(item =>
+                item.Kind == "bend" ? $"bend:{item.Target}:{item.Release.ToString().ToLowerInvariant()}" :
+                item.Kind == "natural_harmonic" ? $"natural_harmonic:{item.Node}" : item.Kind))));
+        static string Connections(TabArrangement result) =>
+            string.Join('|', result.Connections.Select(item =>
+                $"{item.Kind}:{item.FromRef.EventIndex}->{item.ToRef.EventIndex}:{item.FromPosition.String}:{item.FromPosition.Fret}->{item.ToPosition.String}:{item.ToPosition.Fret}:{item.Line}"));
+        static string ExpectedTechniques(JsonElement item) => string.Join('|', item.GetProperty("techniques").EnumerateArray()
+            .Select(items => string.Join(';', items.EnumerateArray().Select(technique =>
+                technique.GetProperty("kind").GetString() == "bend"
+                    ? $"bend:{technique.GetProperty("target").GetInt32()}:{technique.GetProperty("release").GetBoolean().ToString().ToLowerInvariant()}"
+                    : technique.GetProperty("kind").GetString() == "natural_harmonic"
+                        ? $"natural_harmonic:{technique.GetProperty("node").GetInt32()}"
+                        : technique.GetProperty("kind").GetString()))));
+        static string ExpectedConnections(JsonElement item) => string.Join('|', item.GetProperty("connections").EnumerateArray()
+            .Select(connection => $"{connection.GetProperty("kind").GetString()}:{connection.GetProperty("from").GetInt32()}->{connection.GetProperty("to").GetInt32()}:" +
+                $"{connection.GetProperty("from_string").GetInt32()}:{connection.GetProperty("from_fret").GetInt32()}->" +
+                $"{connection.GetProperty("to_string").GetInt32()}:{connection.GetProperty("to_fret").GetInt32()}:{connection.GetProperty("line").GetString()}"));
+        foreach (var item in cases)
+        {
+            var score = Compiler.CompileSource(item.GetProperty("source").GetString()!).Scores[0].Score;
+            if (item.GetProperty("status").GetString() == "error")
+            {
+                var error = Throws<TabException>(() => PolyphonicGuitarArranger.Arrange(score, 0));
+                Equal(item.GetProperty("error_code").GetString(), error.Code);
+                Equal(item.GetProperty("error_event").GetInt32(), error.Reference!.Value.EventIndex);
+                Equal(true, error.Diagnostic.Source is not null);
+                continue;
+            }
+            var search = PolyphonicGuitarArranger.Arrange(score, 0);
+            Equal("success", search.Status);
+            Equal(true, search.Optimal);
+            var arrangement = search.Arrangement!;
+            Equal(string.Join(',', item.GetProperty("midis").EnumerateArray().Select(x => x.GetInt32())),
+                string.Join(',', arrangement.Events.Select(e => e.Pitch.Midi)));
+            Equal(string.Join(',', item.GetProperty("positions").EnumerateArray().Select(x => $"{x[0].GetInt32()}:{x[1].GetInt32()}")),
+                Positions(arrangement));
+            Equal(item.GetProperty("cost").GetInt64(), arrangement.Cost);
+            Equal(ExpectedTechniques(item), Techniques(arrangement));
+            Equal(ExpectedConnections(item), Connections(arrangement));
+
+            var xmlPath = Path.Combine(Path.GetTempPath(), $"phase4-{Guid.NewGuid()}.musicxml");
+            try
+            {
+                MusicXml.Export(score, xmlPath);
+                var text = File.ReadAllText(xmlPath);
+                var technique = item.GetProperty("technique").GetString();
+                if (technique == "hammer_on") Equal(true, text.Contains("<hammer-on"));
+                if (technique == "pull_off") Equal(true, text.Contains("<pull-off"));
+                if (technique == "slide")
+                    Equal(true, text.Contains("<slide type=\"start\"") && text.Contains("<slide type=\"stop\""));
+                if (technique == "bend") Equal(true, text.Contains("<bend") && text.Contains("<bend-alter>"));
+                if (technique == "natural_harmonic") Equal(true, text.Contains("<harmonic>") && text.Contains("<sounding-pitch"));
+                if (technique == "palm_mute") Equal(true, text.Contains("<other-technical>PM</other-technical>"));
+                var imported = MusicXml.Import(xmlPath);
+                var roundtrip = PolyphonicGuitarArranger.Arrange(imported, 0).Arrangement!;
+                Equal(Positions(arrangement), Positions(roundtrip));
+                Equal(Techniques(arrangement), Techniques(roundtrip));
+                Equal(Connections(arrangement), Connections(roundtrip));
+            }
+            finally { File.Delete(xmlPath); }
+        }
+    }),
+    ("Phase four artificial harmonic is unsupported", () =>
+    {
+        var error = Throws<TabException>(() => { _ = new NoteTechnique("artificial_harmonic"); });
+        Equal("TAB_TECHNIQUE", error.Code);
+        var path = Path.Combine(Path.GetTempPath(), $"phase4-unsupported-{Guid.NewGuid()}.musicxml");
+        File.WriteAllText(path, "<score-partwise version=\"4.0\"><part-list><score-part id=\"P1\"><part-name>G</part-name>" +
+            "</score-part></part-list><part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions>" +
+            "<time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>TAB</sign></clef></attributes>" +
+            "<note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type>" +
+            "<notations><technical><string>1</string><fret>0</fret><harmonic><artificial/></harmonic></technical></notations>" +
+            "</note></measure></part></score-partwise>");
+        try
+        {
+            var imported = Throws<TabException>(() => MusicXml.Import(path));
+            Equal("TAB_TECHNIQUE", imported.Code);
+            Equal(true, imported.Message.Contains("artificial harmonic"));
+        }
+        finally { File.Delete(path); }
+        var unpairedPath = Path.Combine(Path.GetTempPath(), $"phase4-unpaired-{Guid.NewGuid()}.musicxml");
+        File.WriteAllText(unpairedPath, "<score-partwise version=\"4.0\"><part-list><score-part id=\"P1\"><part-name>G</part-name>" +
+            "</score-part></part-list><part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions>" +
+            "<time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>TAB</sign></clef></attributes>" +
+            "<note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type>" +
+            "<notations><technical><string>1</string><fret>0</fret><hammer-on type=\"start\" number=\"1\"/></technical></notations>" +
+            "</note></measure></part></score-partwise>");
+        try
+        {
+            var imported = Throws<TabException>(() => MusicXml.Import(unpairedPath));
+            Equal("TAB_TECHNIQUE", imported.Code);
+            Equal(true, imported.Message.Contains("Unclosed MusicXML technique connection"));
+            Equal(true, imported.Diagnostic.Source is not null);
+        }
+        finally { File.Delete(unpairedPath); }
+    }),
     ("Shared guitar tablature fixtures", () =>
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "tablature", "phase1.json");
@@ -948,6 +1058,99 @@ var tests = new (string Name, Action Test)[]
         }
         finally { File.Delete(p1); File.Delete(p2); }
     }),
+    ("Phase four MIDI technique playback and channel protection", () =>
+    {
+        Music music = GuitarTechniques.Bend(Note.Create("E4", 1), 66, release: true) |
+                      GuitarTechniques.Bend(Note.Create("G4", 1), 69);
+        var score = new Score([new Track(music, "Acoustic Guitar (steel)", "Guitar")], "Bends");
+        var plainPath = Path.Combine(Path.GetTempPath(), $"plain-{Guid.NewGuid()}.mid");
+        var path = Path.Combine(Path.GetTempPath(), $"techniques-{Guid.NewGuid()}.mid");
+        try
+        {
+            Midi.Export(score, plainPath);
+            var plain = ReadMidiEvents(plainPath);
+            Equal(0, plain.Count(item => item.High == 0xE0));
+            Equal(1, plain.Where(item => item.High == 0x90).Select(item => item.Channel).Distinct().Count());
+
+            Midi.Export(score, path, techniquePlayback: true, bendRange: 2);
+            var events = ReadMidiEvents(path);
+            var noteOns = events.Where(item => item.High == 0x90).ToArray();
+            Equal(2, noteOns.Select(item => item.Channel).Distinct().Count());
+            Equal(false, noteOns.Any(item => item.Channel == 9));
+            var wheels = events.Where(item => item.High == 0xE0)
+                .Select(item => (item.B << 7) + item.A - 8192).ToArray();
+            Equal(8191, wheels.Max());
+            Equal(true, wheels.Count(value => value == 0) >= 6);
+            var sensitivity = events.Where(item => item.High == 0xB0 && item.A == 6)
+                .Select(item => $"{item.Channel}:{item.B}").OrderBy(x => x).ToArray();
+            Equal("0:2,1:2", string.Join(',', sensitivity));
+        }
+        finally { File.Delete(plainPath); File.Delete(path); }
+
+        var range = new Score([new Track(GuitarTechniques.Bend(Note.Create("E4", 1), 68), "Piano", "Piano")], "Range");
+        var rangePath = Path.Combine(Path.GetTempPath(), $"range-{Guid.NewGuid()}.mid");
+        try
+        {
+            var error = Throws<TabException>(() => Midi.Export(range, rangePath, techniquePlayback: true, bendRange: 1));
+            Equal("TAB_MIDI_BEND_RANGE", error.Code);
+        }
+        finally { File.Delete(rangePath); }
+
+        Music channels = GuitarTechniques.Bend(Note.Create("C4", 1), 62);
+        for (var index = 0; index < 15; index++) channels |= GuitarTechniques.Bend(Note.Create("D4", 1), 64);
+        var crowded = new Score([new Track(channels, "Piano", "Piano")], "Channels");
+        var crowdedPath = Path.Combine(Path.GetTempPath(), $"channels-{Guid.NewGuid()}.mid");
+        try
+        {
+            var error = Throws<TabException>(() => Midi.Export(crowded, crowdedPath, techniquePlayback: true));
+            Equal("TAB_MIDI_CHANNELS", error.Code);
+        }
+        finally { File.Delete(crowdedPath); }
+
+        var explicitBend = new Score([new Track(GuitarTechniques.Bend(Note.Create("E4", 1), 66), "Piano", "Piano",
+            controls: [new PitchBend(0, 0)])], "Conflict");
+        var conflictPath = Path.Combine(Path.GetTempPath(), $"conflict-{Guid.NewGuid()}.mid");
+        try
+        {
+            var error = Throws<TabException>(() => Midi.Export(explicitBend, conflictPath, techniquePlayback: true));
+            Equal("TAB_MIDI_BEND_CONFLICT", error.Code);
+        }
+        finally { File.Delete(conflictPath); }
+    }),
+    ("Phase four inspect JSON matches the shared schema", () =>
+    {
+        var source = """
+                     score "Inspect" {
+                      track Guitar {
+                       instrument "Acoustic Guitar (steel)"
+                       tablature {
+                     tuning standard
+                     display tab
+                     }
+                       play hammer_on(tab(note(E4, 1), string: 1, fret: 0), tab(note(G4, 1), string: 1, fret: 3))
+                      }
+                     }
+                     """;
+        var path = Path.Combine(Path.GetTempPath(), $"phase4-inspect-{Guid.NewGuid()}.musicxml");
+        try
+        {
+            using var report = JsonDocument.Parse(Inspect.InspectSource(source, "inspect.sonqelra", path));
+            Equal("sonqelra-inspect/1", report.RootElement.GetProperty("schema").GetString());
+            Equal("written", report.RootElement.GetProperty("musicxml").GetProperty("status").GetString());
+            Equal(true, File.Exists(path));
+            var track = report.RootElement.GetProperty("scores")[0].GetProperty("tracks")[0];
+            Equal("success", track.GetProperty("status").GetString());
+            Equal(true, track.GetProperty("optimal").GetBoolean());
+            Equal("1:0", $"{track.GetProperty("positions")[0].GetProperty("string").GetInt32()}:" +
+                         $"{track.GetProperty("positions")[0].GetProperty("fret").GetInt32()}");
+            Equal("hammer_on", track.GetProperty("connections")[0].GetProperty("kind").GetString());
+            var support = report.RootElement.GetProperty("support").EnumerateArray()
+                .ToDictionary(item => item.GetProperty("technique").GetString()!, item => item.GetProperty("midi").GetString());
+            Equal("yes", support["bend"]);
+            Equal("unsupported", support["artificial_harmonic"]);
+        }
+        finally { File.Delete(path); }
+    }),
     ("Rational and pitch", () =>
     {
         Equal(new Rational(1, 2), new Rational(2, 4));
@@ -1306,6 +1509,71 @@ foreach (var (name, test) in tests)
 }
 
 return failures == 0 ? 0 : 1;
+
+static List<(int High, int Channel, int A, int B)> ReadMidiEvents(string path)
+{
+    var data = File.ReadAllBytes(path);
+    var offset = 0;
+    int Byte() => data[offset++];
+    int Big(int count)
+    {
+        var value = 0;
+        for (var index = 0; index < count; index++) value = (value << 8) | Byte();
+        return value;
+    }
+    long Variable()
+    {
+        long value = 0;
+        while (true)
+        {
+            var current = Byte();
+            value = (value << 7) | (long)(current & 127);
+            if ((current & 128) == 0) return value;
+        }
+    }
+    if (System.Text.Encoding.ASCII.GetString(data, 0, 4) != "MThd") throw new Exception("Invalid MIDI header");
+    offset = 4;
+    var headerLength = Big(4);
+    Big(2);
+    var tracks = Big(2);
+    Big(2);
+    offset += headerLength - 6;
+    var events = new List<(int, int, int, int)>();
+    for (var track = 0; track < tracks; track++)
+    {
+        if (System.Text.Encoding.ASCII.GetString(data, offset, 4) != "MTrk") throw new Exception("Invalid MIDI track");
+        offset += 4;
+        var length = Big(4);
+        var end = offset + length;
+        var running = 0;
+        while (offset < end)
+        {
+            Variable();
+            var status = data[offset] < 0x80 ? running : Byte();
+            running = status;
+            if (status == 0xFF)
+            {
+                Byte();
+                var metaLength = checked((int)Variable());
+                offset += metaLength;
+                continue;
+            }
+            if (status is 0xF0 or 0xF7)
+            {
+                var sysexLength = checked((int)Variable());
+                offset += sysexLength;
+                continue;
+            }
+            var high = status & 0xF0;
+            var channel = status & 0x0F;
+            var first = Byte();
+            var second = high is 0xC0 or 0xD0 ? 0 : Byte();
+            events.Add((high, channel, first, second));
+        }
+        if (offset != end) throw new Exception("Invalid MIDI track length");
+    }
+    return events;
+}
 
 static void Equal<T>(T expected, T actual)
 {

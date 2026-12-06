@@ -96,6 +96,16 @@ public static class GuitarAnnotations
             case SourcedMusic sourced:
                 foreach (var item in Expand(sourced.Source, inherited)) yield return item;
                 break;
+            case TechniqueMusic decorated:
+                foreach (var item in Expand(decorated.Source, inherited)) yield return item;
+                break;
+            case IndexedTechniquesMusic indexed:
+                foreach (var item in Expand(indexed.Source, inherited)) yield return item;
+                break;
+            case ConnectionMusic connection:
+                foreach (var item in Expand(connection.Left, inherited)) yield return item;
+                foreach (var item in Expand(connection.Right, inherited)) yield return item;
+                break;
             case Sequence sequence:
                 foreach (var child in sequence.Children)
                 foreach (var item in Expand(child, inherited)) yield return item;
@@ -157,6 +167,16 @@ public static class GuitarAnnotations
                 break;
             case ConstrainedMusic constrained:
                 foreach (var item in ExpandSources(constrained.Source, inherited)) yield return item;
+                break;
+            case TechniqueMusic decorated:
+                foreach (var item in ExpandSources(decorated.Source, inherited)) yield return item;
+                break;
+            case IndexedTechniquesMusic indexed:
+                foreach (var item in ExpandSources(indexed.Source, inherited)) yield return item;
+                break;
+            case ConnectionMusic connection:
+                foreach (var item in ExpandSources(connection.Left, inherited)) yield return item;
+                foreach (var item in ExpandSources(connection.Right, inherited)) yield return item;
                 break;
             case Sequence sequence:
                 foreach (var child in sequence.Children)

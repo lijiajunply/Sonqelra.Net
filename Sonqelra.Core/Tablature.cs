@@ -71,6 +71,151 @@ public sealed record TabRelatedEvent(TabEventRef Reference, TabSourceSpan? Sourc
 public sealed record TabDiagnostic(string Code, string Message, TabEventRef? Reference = null, TabSourceSpan? Source = null,
     IReadOnlyList<TabRelatedEvent>? Related = null, TabSourceSpan? NoteSource = null);
 
+public sealed record TechniqueSupport(string Technique, string Label, string Model, string MusicXml, string Import,
+    string Midi);
+
+public static class TechniqueCatalog
+{
+    // Node -> sounding interval above the open string, in semitones.
+    public static readonly IReadOnlyDictionary<int, int> NaturalHarmonicIntervals =
+        new Dictionary<int, int> { [12] = 12, [7] = 19, [5] = 24, [4] = 28, [3] = 31 };
+    public static readonly IReadOnlySet<string> NoteKinds = new HashSet<string> { "bend", "natural_harmonic", "palm_mute" };
+    public static readonly IReadOnlySet<string> ConnectionKinds = new HashSet<string> { "hammer_on", "pull_off", "slide" };
+    public const int MaxBendSemitones = 12;
+
+    // Machine-readable matrix shared with the Python implementation.
+    public static readonly IReadOnlyList<TechniqueSupport> Support =
+    [
+        new("hammer_on", "hammer-on", "yes", "yes", "yes", "approximate"),
+        new("pull_off", "pull-off", "yes", "yes", "yes", "approximate"),
+        new("slide", "slide", "yes", "yes", "yes", "approximate"),
+        new("bend", "bend", "yes", "yes", "yes", "yes"),
+        new("natural_harmonic", "natural harmonic", "yes", "yes", "yes", "approximate"),
+        new("palm_mute", "palm mute", "yes", "yes", "yes", "approximate"),
+        new("artificial_harmonic", "artificial harmonic", "listed", "unsupported", "unsupported", "unsupported")
+    ];
+}
+
+/// <summary>A performance technique attached to exactly one notated event.</summary>
+public sealed record NoteTechnique
+{
+    public string Kind { get; }
+    public int? Target { get; }
+    public int? Node { get; }
+    public bool Release { get; }
+    public TabSourceSpan? Source { get; }
+
+    public NoteTechnique(string kind, int? target = null, int? node = null, bool release = false,
+        TabSourceSpan? source = null)
+    {
+        if (!TechniqueCatalog.NoteKinds.Contains(kind))
+            throw new TabException("TAB_TECHNIQUE", $"unsupported note technique {kind}", source: source);
+        if (kind == "bend")
+        {
+            if (target is < 0 or > 127)
+                throw new TabException("TAB_TECHNIQUE", "bend target must be a MIDI pitch", source: source);
+            if (node is not null)
+                throw new TabException("TAB_TECHNIQUE", "bend cannot carry a harmonic node", source: source);
+        }
+        else if (kind == "natural_harmonic")
+        {
+            if (node is null || !TechniqueCatalog.NaturalHarmonicIntervals.ContainsKey(node.Value))
+                throw new TabException("TAB_TECHNIQUE",
+                    $"natural harmonic node must be one of {string.Join(", ", TechniqueCatalog.NaturalHarmonicIntervals.Keys.OrderDescending())}",
+                    source: source);
+            if (target is not null || release)
+                throw new TabException("TAB_TECHNIQUE", "harmonic cannot carry bend parameters", source: source);
+        }
+        else if (target is not null || node is not null || release)
+            throw new TabException("TAB_TECHNIQUE", "palm mute takes no parameters", source: source);
+        Kind = kind; Target = target; Node = node; Release = release; Source = source;
+    }
+
+    public string Text => Kind switch
+    {
+        "bend" => $"bend to {Target}" + (Release ? " (release)" : ""),
+        "natural_harmonic" => $"natural harmonic at node {Node}",
+        _ => "palm mute"
+    };
+
+    public NoteTechnique Shifted(int semitones)
+    {
+        if (Kind != "bend" || semitones == 0) return this;
+        var target = Target + semitones;
+        if (target is < 0 or > 127)
+            throw new TabException("TAB_TECHNIQUE", "transposed bend target leaves the MIDI range", source: Source);
+        return new NoteTechnique("bend", target, release: Release, source: Source);
+    }
+
+    public bool Equals(NoteTechnique? other) => other is not null && Kind == other.Kind && Target == other.Target &&
+                                                Node == other.Node && Release == other.Release;
+    public override int GetHashCode() => HashCode.Combine(Kind, Target, Node, Release);
+}
+
+/// <summary>An unresolved connection between two event references.</summary>
+public sealed record TabConnection
+{
+    public string Kind { get; }
+    public TabEventRef FromRef { get; }
+    public TabEventRef ToRef { get; }
+    public string Line { get; }
+    public TabSourceSpan? Source { get; }
+    public IReadOnlyList<TabSourceSpan> RelatedSources { get; }
+
+    public TabConnection(string kind, TabEventRef fromRef, TabEventRef toRef, string line = "solid",
+        TabSourceSpan? source = null, IEnumerable<TabSourceSpan>? relatedSources = null)
+    {
+        if (!TechniqueCatalog.ConnectionKinds.Contains(kind))
+            throw new TabException("TAB_TECHNIQUE", $"unsupported connection technique {kind}", source: source);
+        if (fromRef.TrackIndex != toRef.TrackIndex)
+            throw new TabException("TAB_TECHNIQUE", "connection endpoints must belong to one track", source: source);
+        if (fromRef == toRef)
+            throw new TabException("TAB_TECHNIQUE", "connection endpoints must be distinct notes", source: source);
+        if (line is not ("solid" or "dashed"))
+            throw new TabException("TAB_TECHNIQUE", "slide line must be solid or dashed", source: source);
+        Kind = kind; FromRef = fromRef; ToRef = toRef; Line = line; Source = source;
+        RelatedSources = Array.AsReadOnly((relatedSources ?? []).ToArray());
+    }
+
+    public string Label => Kind switch { "hammer_on" => "hammer-on", "pull_off" => "pull-off", _ => "slide" };
+
+    public bool Equals(TabConnection? other) => other is not null && Kind == other.Kind && FromRef == other.FromRef &&
+                                                ToRef == other.ToRef && Line == other.Line;
+    public override int GetHashCode() => HashCode.Combine(Kind, FromRef, ToRef, Line);
+}
+
+/// <summary>A connection resolved to concrete tab positions.</summary>
+public sealed record TabConnectionState
+{
+    public string Kind { get; }
+    public TabEventRef FromRef { get; }
+    public TabEventRef ToRef { get; }
+    public TabPosition FromPosition { get; }
+    public TabPosition ToPosition { get; }
+    public string Line { get; }
+    public TabSourceSpan? Source { get; }
+
+    public TabConnectionState(string kind, TabEventRef fromRef, TabEventRef toRef, TabPosition fromPosition,
+        TabPosition toPosition, string line = "solid", TabSourceSpan? source = null)
+    {
+        if (fromPosition.String != toPosition.String)
+            throw new TabException("TAB_TECHNIQUE", "connection endpoints must stay on one string", toRef, source: source);
+        if (kind == "hammer_on" && toPosition.Fret <= fromPosition.Fret)
+            throw new TabException("TAB_TECHNIQUE", "hammer-on must move to a higher fret", toRef, source: source);
+        if (kind == "pull_off" && toPosition.Fret >= fromPosition.Fret)
+            throw new TabException("TAB_TECHNIQUE", "pull-off must move to a lower fret", toRef, source: source);
+        if (kind == "slide" && toPosition.Fret == fromPosition.Fret)
+            throw new TabException("TAB_TECHNIQUE", "slide endpoints must use different frets", toRef, source: source);
+        Kind = kind; FromRef = fromRef; ToRef = toRef; FromPosition = fromPosition; ToPosition = toPosition;
+        Line = line; Source = source;
+    }
+
+    public bool Equals(TabConnectionState? other) => other is not null && Kind == other.Kind && FromRef == other.FromRef &&
+                                                     ToRef == other.ToRef && FromPosition == other.FromPosition &&
+                                                     ToPosition == other.ToPosition && Line == other.Line;
+    public override int GetHashCode() => HashCode.Combine(Kind, FromRef, ToRef, FromPosition, ToPosition, Line);
+}
+
 public sealed class TabException(string code, string message, TabEventRef? reference = null, Exception? inner = null,
     TabSourceSpan? source = null, IReadOnlyList<TabRelatedEvent>? related = null, TabSourceSpan? noteSource = null)
     : ArgumentException($"{code}: {message}", inner)
@@ -95,15 +240,22 @@ public sealed class TabArrangement
     public IReadOnlyList<TabDiagnostic> Diagnostics { get; }
     public IReadOnlyList<TabConstraints?>? Declarations { get; }
     public IReadOnlyList<TabConstraints?>? EffectiveConstraints { get; }
+    public IReadOnlyList<IReadOnlyList<NoteTechnique>> NoteTechniques { get; }
+    public IReadOnlyList<TabConnectionState> Connections { get; }
     public TabArrangement(int trackIndex, TablatureSettings settings, Rational duration,
         IEnumerable<Event> events, IEnumerable<TabPosition> positions, long cost, bool optimal = true,
         IEnumerable<TabDiagnostic>? diagnostics = null, IEnumerable<TabConstraints?>? declarations = null,
-        IEnumerable<TabConstraints?>? effectiveConstraints = null)
+        IEnumerable<TabConstraints?>? effectiveConstraints = null,
+        IEnumerable<IReadOnlyList<NoteTechnique>>? noteTechniques = null,
+        IEnumerable<TabConnectionState>? connections = null)
     {
         TrackIndex = trackIndex; Settings = settings; Duration = duration;
         Events = Array.AsReadOnly(events.ToArray()); Positions = Array.AsReadOnly(positions.ToArray()); Cost = cost;
         Optimal = optimal; Diagnostics = Array.AsReadOnly((diagnostics ?? []).ToArray());
         Declarations = declarations is null ? null : Array.AsReadOnly(declarations.ToArray());
         EffectiveConstraints = effectiveConstraints is null ? null : Array.AsReadOnly(effectiveConstraints.ToArray());
+        NoteTechniques = Array.AsReadOnly((noteTechniques ?? []).Select(items => (IReadOnlyList<NoteTechnique>)
+            Array.AsReadOnly((items ?? Array.Empty<NoteTechnique>()).ToArray())).ToArray());
+        Connections = Array.AsReadOnly((connections ?? []).ToArray());
     }
 }

@@ -35,7 +35,7 @@ public static class Exports
         IReadOnlyDictionary<string, Action<Score, string>>? exporters = null)
     {
         var available = new Dictionary<string, Action<Score, string>>(StringComparer.Ordinal)
-            { { "midi", Midi.Export }, { "musicxml", MusicXml.Export } };
+            { { "midi", (score, path) => Midi.Export(score, path) }, { "musicxml", MusicXml.Export } };
         if (exporters is not null)
             foreach (var (name, exporter) in exporters)
                 available[name] = exporter;
