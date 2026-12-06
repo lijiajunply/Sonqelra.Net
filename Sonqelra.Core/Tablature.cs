@@ -4,30 +4,49 @@ namespace Sonqelra.Core;
 public sealed record GuitarConfig
 {
     public int Frets { get; }
-    public int Capo => 0;
-    public IReadOnlyList<int> Tuning => Array.AsReadOnly(new[] { 64, 59, 55, 50, 45, 40 });
-    public GuitarConfig(int frets = 22)
+    public int Capo { get; }
+    private readonly int[] tuning;
+    public IReadOnlyList<int> Tuning => Array.AsReadOnly(tuning);
+    public GuitarConfig(int frets = 22, IEnumerable<int>? tuning = null, int capo = 0)
     {
-        if (frets <= 0) throw new ArgumentOutOfRangeException(nameof(frets), "frets must be positive");
-        Frets = frets;
+        if (frets <= 0) throw new ArgumentOutOfRangeException(nameof(frets));
+        if (capo < 0 || capo > frets) throw new ArgumentOutOfRangeException(nameof(capo));
+        this.tuning = (tuning ?? new[] { 64, 59, 55, 50, 45, 40 }).ToArray();
+        if (this.tuning.Length != 6 || this.tuning.Any(p => p < 0 || p > 127))
+            throw new ArgumentException("tuning must contain six MIDI pitches", nameof(tuning));
+        Frets = frets; Capo = capo;
     }
-    public static GuitarConfig Standard(int frets = 22) => new(frets);
+    public static GuitarConfig Standard(int frets = 22, int capo = 0) => new(frets, capo: capo);
+    public static GuitarConfig DropD(int frets = 22, int capo = 0) => new(frets, new[] { 64, 59, 55, 50, 45, 38 }, capo);
+    public bool Equals(GuitarConfig? other) => other is not null && Frets == other.Frets && Capo == other.Capo && tuning.SequenceEqual(other.tuning);
+    public override int GetHashCode()
+    {
+        var hash = new HashCode(); hash.Add(Frets); hash.Add(Capo);
+        foreach (var pitch in tuning) hash.Add(pitch);
+        return hash.ToHashCode();
+    }
 }
 
 public sealed record TablatureSettings
 {
     public GuitarConfig Guitar { get; }
-    public string Display => "tab";
+    public string Display { get; }
     public int MinFret { get; }
     public int? MaxFret { get; }
     public int? PreferredFret { get; }
     public bool PreferOpen { get; }
+    public int ShiftCost { get; }
     public TablatureSettings(GuitarConfig? guitar = null, int minFret = 0, int? maxFret = null,
-        int? preferredFret = null, bool preferOpen = false)
+        int? preferredFret = null, bool preferOpen = false, string display = "tab", int shiftCost = 2)
     {
         Guitar = guitar ?? new GuitarConfig();
-        if (minFret < 0 || minFret > Guitar.Frets || maxFret < 0 || maxFret > Guitar.Frets ||
-            preferredFret < 0 || preferredFret > Guitar.Frets || maxFret is not null && minFret > maxFret)
+        if (display is not ("tab" or "standard" or "standard_and_tab"))
+            throw new ArgumentException("unsupported tablature display", nameof(display));
+        Display = display;
+        if (shiftCost < 0) throw new ArgumentOutOfRangeException(nameof(shiftCost));
+        ShiftCost = shiftCost;
+        if (minFret < 0 || minFret > Guitar.Frets - Guitar.Capo || maxFret < 0 || maxFret > Guitar.Frets - Guitar.Capo ||
+            preferredFret < 0 || preferredFret > Guitar.Frets - Guitar.Capo || maxFret is not null && minFret > maxFret)
             throw new ArgumentOutOfRangeException(nameof(minFret), "invalid fret range or preference");
         MinFret = minFret;
         MaxFret = maxFret;

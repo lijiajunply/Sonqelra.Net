@@ -1,0 +1,24 @@
+score "Drop D and Capo" {
+    tempo 96
+    meter 4/4
+    melody theme {
+        E2:1/4
+        F#2:1/4
+        G2:1/4
+        A2:1/4
+        E4:1/2
+        rest:1/2
+    }
+    track "Guitar" {
+        instrument "Acoustic Guitar (steel)"
+        tablature {
+            tuning drop_d
+            capo 2
+            frets 22
+            display standard_and_tab
+            prefer_open true
+        }
+        play theme
+    }
+    export musicxml "guitar_drop_d_capo.musicxml"
+}

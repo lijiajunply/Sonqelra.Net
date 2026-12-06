@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Numerics;
 using System.Xml.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Sonqelra.Core;
 using Sonqelra.Tablature;
 
@@ -9,6 +12,64 @@ namespace Sonqelra.Backends;
 public static partial class MusicXml
 {
     private sealed record Bar(Rational Start, Rational End, TimeSignature Meter, int MeterIndex);
+
+    private static (char Step, int Alter, int Octave) XmlPitch(Pitch pitch, int octaveShift = 0)
+    {
+        var octave = pitch.Octave + octaveShift;
+        var bounded = Math.Clamp(octave, 0, 9);
+        return (pitch.Step, pitch.Accidental + 12 * (octave - bounded), bounded);
+    }
+
+    private static string PartDigest(XElement part)
+    {
+        var canonical = new StringBuilder();
+        void Add(string value) => canonical.Append(Encoding.UTF8.GetByteCount(value)).Append(':').Append(value);
+        XElement? Child(XElement e, string name) => e.Elements().FirstOrDefault(x => x.Name.LocalName == name);
+        string Value(XElement e, string name, string fallback = "")
+        {
+            var value = Child(e, name)?.Value;
+            return (string.IsNullOrEmpty(value) ? fallback : value).Trim();
+        }
+        foreach (var measure in part.Elements().Where(e => e.Name.LocalName == "measure"))
+        {
+            Add("measure");
+            foreach (var item in measure.Elements())
+            {
+                var kind = item.Name.LocalName;
+                if (kind == "attributes" && Child(item, "divisions") is not null)
+                { Add("divisions"); Add(Value(item, "divisions")); }
+                else if (kind is "backup" or "forward")
+                { Add(kind); Add(Value(item, "duration")); }
+                else if (kind == "note")
+                {
+                    Add("note"); Add(Value(item, "duration")); Add(Child(item, "chord") is null ? "" : "chord");
+                    Add(Child(item, "rest") is null ? "pitched" : "rest");
+                    Add(Value(item, "voice", "1")); Add(Value(item, "staff", "1"));
+                }
+            }
+        }
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToString())));
+    }
+
+    private static string TablatureMetadata(TablatureSettings settings)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+        {
+            writer.WriteStartObject();
+            writer.WriteNumber("version", 1); writer.WriteNumber("frets", settings.Guitar.Frets);
+            writer.WriteStartArray("tuning");
+            foreach (var pitch in settings.Guitar.Tuning) writer.WriteNumberValue(pitch);
+            writer.WriteEndArray();
+            writer.WriteNumber("capo", settings.Guitar.Capo); writer.WriteString("display", settings.Display);
+            writer.WriteNumber("min_fret", settings.MinFret);
+            if (settings.MaxFret is { } max) writer.WriteNumber("max_fret", max); else writer.WriteNull("max_fret");
+            if (settings.PreferredFret is { } preferred) writer.WriteNumber("preferred_fret", preferred); else writer.WriteNull("preferred_fret");
+            writer.WriteBoolean("prefer_open", settings.PreferOpen); writer.WriteNumber("shift_cost", settings.ShiftCost);
+            writer.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
 
     public static void Export(Score score, string path) => Export(score, path, null);
 
@@ -82,6 +143,9 @@ public static partial class MusicXml
         string Bpm(Rational n) => ((double)n).ToString("G15", CultureInfo.InvariantCulture);
         var root = new XElement("score-partwise", new XAttribute("version", "4.0"),
             new XElement("work", E("work-title", score.Title)));
+        var identification = new XElement("identification");
+        var miscellaneous = new XElement("miscellaneous");
+        identification.Add(miscellaneous); root.Add(identification);
         var partList = new XElement("part-list");
         root.Add(partList);
         for (int i = 0; i < score.Tracks.Count; i++)
@@ -108,6 +172,10 @@ public static partial class MusicXml
             var part = new XElement("part", new XAttribute("id", $"P{i + 1}"));
             root.Add(part);
             arrangements.TryGetValue(i, out var arrangement);
+            var declarations = arrangement is null ? GuitarAnnotations.Expand(score.Tracks[i].Music, i) : null;
+            var display = arrangement?.Settings.Display;
+            var dual = display == "standard_and_tab";
+            var writtenShift = arrangement is not null && events[i].All(e => e.Pitch.Octave < 9) ? 1 : 0;
             var voices = new List<List<(int Index, Event Note)>>();
             var ends = new List<Rational>();
             foreach (var (note, eventIndex) in events[i].Select((note, eventIndex) => (note, eventIndex)).OrderBy(x => x.note.Start).ThenBy(x => x.note.Pitch.Midi).ThenBy(x => x.eventIndex))
@@ -140,19 +208,38 @@ public static partial class MusicXml
                         E("beat-type", bar.Meter.Denominator)));
                     if (j == 0)
                     {
-                        attr.Add(new XElement("clef", E("sign", arrangement is null ? "G" : "TAB"), E("line", arrangement is null ? 2 : 5)));
-                        if (arrangement is not null)
+                        if (dual) attr.Add(E("staves", 2));
+                        if (arrangement is null || display != "tab")
                         {
-                            var details = new XElement("staff-details", E("staff-lines", 6));
+                            var clef = new XElement("clef", E("sign", "G"), E("line", 2));
+                            if (dual) clef.SetAttributeValue("number", 1);
+                            attr.Add(clef);
+                        }
+                        if (arrangement is not null && display != "standard")
+                        {
+                            var clef = new XElement("clef", E("sign", "TAB"), E("line", 5));
+                            if (dual) clef.SetAttributeValue("number", 2);
+                            attr.Add(clef);
+                            var details = new XElement("staff-details");
+                            if (dual) { details.Add(new XAttribute("number", 2)); details.Add(E("staff-type", "alternate")); }
+                            details.Add(E("staff-lines", 6));
                             foreach (var (midi, stringIndex) in arrangement.Settings.Guitar.Tuning.Select((midi, stringIndex) => (midi, stringIndex)))
                             {
                                 var tuning = Pitch.FromMidi(midi);
-                                var line = new XElement("staff-tuning", new XAttribute("line", 6 - stringIndex), E("tuning-step", tuning.Step));
-                                if (tuning.Accidental != 0) line.Add(E("tuning-alter", tuning.Accidental));
-                                line.Add(E("tuning-octave", tuning.Octave));
+                                var (step, alter, octave) = XmlPitch(tuning);
+                                var line = new XElement("staff-tuning", new XAttribute("line", 6 - stringIndex), E("tuning-step", step));
+                                if (alter != 0) line.Add(E("tuning-alter", alter));
+                                line.Add(E("tuning-octave", octave));
                                 details.Add(line);
                             }
+                            if (arrangement.Settings.Guitar.Capo > 0) details.Add(E("capo", arrangement.Settings.Guitar.Capo));
                             attr.Add(details);
+                        }
+                        if (arrangement is not null && display != "tab")
+                        {
+                            var transpose = new XElement("transpose", E("chromatic", 0), E("octave-change", -writtenShift));
+                            if (dual) transpose.SetAttributeValue("number", 1);
+                            attr.Add(transpose);
                         }
                     }
                     measure.Add(attr);
@@ -168,10 +255,14 @@ public static partial class MusicXml
                     measure.Add(direction);
                 }
 
+                for (int staff = 1; staff <= (dual ? 2 : 1); staff++)
                 for (int vi = 0; vi < voices.Count; vi++)
                 {
-                    if (vi > 0) measure.Add(new XElement("backup", E("duration", T(bar.End - bar.Start))));
+                    if (vi > 0 || staff > 1) measure.Add(new XElement("backup", E("duration", T(bar.End - bar.Start))));
                     var cursor = bar.Start;
+                    int xmlVoice = vi + 1 + (dual && staff == 2 ? voices.Count : 0);
+                    int? xmlStaff = dual ? staff : null;
+                    int writtenOctave = arrangement is not null && (display == "standard" || dual && staff == 1) ? writtenShift : 0;
                     Event? previous = null;
                     foreach (var (eventIndex, note) in voices[vi])
                     {
@@ -179,40 +270,55 @@ public static partial class MusicXml
                         if (note.Start >= bar.End || noteEnd <= bar.Start) continue;
                         var onset = note.Start > bar.Start ? note.Start : bar.Start;
                         var offset = noteEnd < bar.End ? noteEnd : bar.End;
-                        if (onset > cursor) WriteNote(measure, null, onset - cursor, divisions, vi + 1, false, false);
-                        WriteNote(measure, note, offset - onset, divisions, vi + 1, note.Start < onset,
-                            noteEnd > offset, arrangement?.Positions[eventIndex], previous is not null &&
-                            previous.Start == note.Start && previous.Duration == note.Duration);
+                        if (onset > cursor) WriteNote(measure, null, onset - cursor, divisions, xmlVoice, false, false, staff: xmlStaff);
+                        WriteNote(measure, note, offset - onset, divisions, xmlVoice, note.Start < onset,
+                            noteEnd > offset, dual && staff == 1 ? null : arrangement?.Positions[eventIndex], previous is not null &&
+                            previous.Start == note.Start && previous.Duration == note.Duration, xmlStaff, writtenOctave,
+                            dual && staff == 2, declarations?.GetValueOrDefault(new TabEventRef(i, eventIndex)));
                         cursor = offset;
                         previous = note;
                     }
 
-                    if (cursor < bar.End) WriteNote(measure, null, bar.End - cursor, divisions, vi + 1, false, false);
+                    if (cursor < bar.End) WriteNote(measure, null, bar.End - cursor, divisions, xmlVoice, false, false, staff: xmlStaff);
                 }
             }
         }
 
+        foreach (var (part, index) in root.Elements("part").Select((part, index) => (part, index)))
+        {
+            var duration = score.Tracks[index].Music.Duration;
+            if (duration != bars[^1].End)
+                miscellaneous.Add(new XElement("miscellaneous-field", new XAttribute("name", $"sonqelra:part-duration:P{index + 1}"),
+                    $"{duration}|{PartDigest(part)}"));
+            if (score.Tracks[index].Tablature is { } settings)
+                miscellaneous.Add(new XElement("miscellaneous-field", new XAttribute("name", $"sonqelra:tablature:P{index + 1}"),
+                    $"{TablatureMetadata(settings)}|{PartDigest(part)}"));
+        }
+        if (!miscellaneous.HasElements) identification.Remove();
         new XDocument(new XDeclaration("1.0", "utf-8", null), root).Save(path);
     }
 
     private static void WriteNote(XElement parent, Event? e, Rational duration, BigInteger divisions, int voice,
-        bool tieStop, bool tieStart, TabPosition? position = null, bool chord = false)
+        bool tieStop, bool tieStart, TabPosition? position = null, bool chord = false, int? staff = null, int writtenOctave = 0, bool silent = false,
+        TabConstraints? declaration = null)
     {
         var note = new XElement("note");
         parent.Add(note);
+        if (silent && e is not null) note.Add(new XElement("cue"));
         if (chord) note.Add(new XElement("chord"));
         if (e is null) note.Add(new XElement("rest"));
         else
         {
-            var pitch = new XElement("pitch", new XElement("step", e.Pitch.Step));
-            if (e.Pitch.Accidental != 0) pitch.Add(new XElement("alter", e.Pitch.Accidental));
-            pitch.Add(new XElement("octave", e.Pitch.Octave));
+            var (step, alter, octave) = XmlPitch(e.Pitch, writtenOctave);
+            var pitch = new XElement("pitch", new XElement("step", step));
+            if (alter != 0) pitch.Add(new XElement("alter", alter));
+            pitch.Add(new XElement("octave", octave));
             note.Add(pitch);
         }
 
         note.Add(new XElement("duration", duration.Numerator * divisions / duration.Denominator));
-        if (tieStop) note.Add(new XElement("tie", new XAttribute("type", "stop")));
-        if (tieStart) note.Add(new XElement("tie", new XAttribute("type", "start")));
+        if (tieStop && !silent) note.Add(new XElement("tie", new XAttribute("type", "stop")));
+        if (tieStart && !silent) note.Add(new XElement("tie", new XAttribute("type", "start")));
         note.Add(new XElement("voice", voice));
         var types = new (string Name, Rational Duration)[]
         {
@@ -239,23 +345,37 @@ public static partial class MusicXml
         Rational? ratio = null;
         if (chosen is null)
         {
-            var closest = types.MinBy(x => Math.Abs((double)(duration / x.Duration) - 1));
+            Rational Distance(Rational basis)
+            {
+                var difference = duration / basis - 1;
+                return difference < 0 ? -difference : difference;
+            }
+            var closest = types.Aggregate((best, current) => Distance(current.Duration) < Distance(best.Duration) ? current : best);
             chosen = closest.Name;
             ratio = duration / closest.Duration;
         }
 
-        note.Add(new XElement("type", chosen));
+        var type = new XElement("type", chosen);
+        if (silent && e is not null) type.SetAttributeValue("size", "full");
+        note.Add(type);
         for (int d = 0; d < dots; d++) note.Add(new XElement("dot"));
         if (ratio is { } r)
             note.Add(new XElement("time-modification", new XElement("actual-notes", r.Denominator),
                 new XElement("normal-notes", r.Numerator)));
-        if (tieStop || tieStart || position is not null)
+        if (staff is not null) note.Add(new XElement("staff", staff));
+        var stringNumber = position?.String ?? declaration?.String;
+        var fret = position?.Fret ?? declaration?.Fret;
+        if (tieStop || tieStart || stringNumber is not null)
         {
             var notation = new XElement("notations");
             if (tieStop) notation.Add(new XElement("tied", new XAttribute("type", "stop")));
             if (tieStart) notation.Add(new XElement("tied", new XAttribute("type", "start")));
-            if (position is { } pos)
-                notation.Add(new XElement("technical", new XElement("string", pos.String), new XElement("fret", pos.Fret)));
+            if (stringNumber is { } number)
+            {
+                var technical = new XElement("technical", new XElement("string", number));
+                if (fret is not null) technical.Add(new XElement("fret", fret));
+                notation.Add(technical);
+            }
             note.Add(notation);
         }
     }

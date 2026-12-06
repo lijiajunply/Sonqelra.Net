@@ -1,0 +1,230 @@
+{
+  "contract_version": 3,
+  "cases": [
+    {
+      "id": "boundary",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\ntuning standard\ncapo 2\nfrets 22\ndisplay standard\n }\n play tab(note(D6, 1), string: 1, fret: 20)\n }\n}",
+      "tuning": [
+        64,
+        59,
+        55,
+        50,
+        45,
+        40
+      ],
+      "capo": 2,
+      "display": "standard",
+      "pitches": [
+        86
+      ],
+      "positions": [
+        [
+          1,
+          20
+        ]
+      ],
+      "cost": 20,
+      "shift_cost": 2
+    },
+    {
+      "id": "drop_d",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\ntuning drop_d\ncapo 2\ndisplay tab\n }\n play tab(note(E2, 1), string: 6, fret: 0)\n }\n}",
+      "tuning": [
+        64,
+        59,
+        55,
+        50,
+        45,
+        38
+      ],
+      "capo": 2,
+      "display": "tab",
+      "pitches": [
+        40
+      ],
+      "positions": [
+        [
+          6,
+          0
+        ]
+      ],
+      "cost": 0,
+      "shift_cost": 2
+    },
+    {
+      "id": "crossed",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\ntuning [E2, E4, G3, D3, A2, D2]\ncapo 2\ndisplay standard_and_tab\n }\n play tab(note(F#2, 1), string: 1, fret: 0) + tab(note(E2, 1), string: 6, fret: 0)\n }\n}",
+      "tuning": [
+        40,
+        64,
+        55,
+        50,
+        45,
+        38
+      ],
+      "capo": 2,
+      "display": "standard_and_tab",
+      "pitches": [
+        42,
+        40
+      ],
+      "positions": [
+        [
+          1,
+          0
+        ],
+        [
+          6,
+          0
+        ]
+      ],
+      "cost": 5,
+      "shift_cost": 2
+    },
+    {
+      "id": "shift",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\nshift_cost 10\n }\n play note(A2, 1) + note(C3, 1)\n }\n}",
+      "tuning": [
+        64,
+        59,
+        55,
+        50,
+        45,
+        40
+      ],
+      "capo": 0,
+      "display": "tab",
+      "pitches": [
+        45,
+        48
+      ],
+      "positions": [
+        [
+          6,
+          5
+        ],
+        [
+          5,
+          3
+        ]
+      ],
+      "cost": 29,
+      "shift_cost": 10
+    },
+    {
+      "id": "midi_extremes_tab",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n tuning [C-1, G9, F4, C4, G3, D3]\n display tab\n }\n play note(C-1, 1) + note(G9, 1)\n }\n}",
+      "tuning": [
+        0,
+        127,
+        65,
+        60,
+        55,
+        50
+      ],
+      "capo": 0,
+      "display": "tab",
+      "pitches": [
+        0,
+        127
+      ],
+      "positions": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "cost": 1,
+      "shift_cost": 2
+    },
+    {
+      "id": "midi_extremes_standard",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n tuning [C-1, G9, F4, C4, G3, D3]\n display standard\n }\n play note(C-1, 1) + note(G9, 1)\n }\n}",
+      "tuning": [
+        0,
+        127,
+        65,
+        60,
+        55,
+        50
+      ],
+      "capo": 0,
+      "display": "standard",
+      "pitches": [
+        0,
+        127
+      ],
+      "positions": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "cost": 1,
+      "shift_cost": 2
+    },
+    {
+      "id": "midi_extremes_standard_and_tab",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n tuning [C-1, G9, F4, C4, G3, D3]\n display standard_and_tab\n }\n play note(C-1, 1) + note(G9, 1)\n }\n}",
+      "tuning": [
+        0,
+        127,
+        65,
+        60,
+        55,
+        50
+      ],
+      "capo": 0,
+      "display": "standard_and_tab",
+      "pitches": [
+        0,
+        127
+      ],
+      "positions": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "cost": 1,
+      "shift_cost": 2
+    },
+    {
+      "id": "standard_configuration_roundtrip",
+      "source": "score \"Fixture\" {\n track Guitar {\n instrument \"Acoustic Guitar (steel)\"\n tablature {\n tuning drop_d\n frets 17\n capo 2\n display standard\n min_fret 1\n max_fret 12\n preferred_fret 5\n prefer_open true\n shift_cost 7\n }\n play tab(note(E4, 1), string: 2, fret: 3)\n }\n}",
+      "tuning": [
+        64,
+        59,
+        55,
+        50,
+        45,
+        38
+      ],
+      "capo": 2,
+      "display": "standard",
+      "pitches": [
+        64
+      ],
+      "positions": [
+        [
+          2,
+          3
+        ]
+      ],
+      "cost": 9,
+      "shift_cost": 7
+    }
+  ]
+}

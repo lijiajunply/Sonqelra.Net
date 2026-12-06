@@ -38,6 +38,15 @@ public sealed class SourcedMusic(Music source, TabSourceSpan location) : Music
     public override IEnumerable<Event> IterEvents() => Source.IterEvents();
 }
 
+/// <summary>Discards constraints inside a fragment while preserving its music and sources.</summary>
+public sealed class UnconstrainedMusic : Music
+{
+    public Music Source { get; }
+    public UnconstrainedMusic(Music source) => Source = source ?? throw new ArgumentNullException(nameof(source));
+    public override Rational Duration => Source.Duration;
+    public override IEnumerable<Event> IterEvents() => Source.IterEvents();
+}
+
 /// <summary>Expand constraints in the same occurrence order as Music.IterEvents.</summary>
 public static class GuitarAnnotations
 {
@@ -80,6 +89,9 @@ public static class GuitarAnnotations
         {
             case ConstrainedMusic constrained:
                 foreach (var item in Expand(constrained.Source, [..inherited, constrained.Constraint])) yield return item;
+                break;
+            case UnconstrainedMusic unconstrained:
+                foreach (var _ in unconstrained.Source.IterEvents()) yield return inherited;
                 break;
             case SourcedMusic sourced:
                 foreach (var item in Expand(sourced.Source, inherited)) yield return item;
@@ -137,6 +149,9 @@ public static class GuitarAnnotations
     {
         switch (music)
         {
+            case UnconstrainedMusic unconstrained:
+                foreach (var item in ExpandSources(unconstrained.Source, inherited)) yield return item;
+                break;
             case SourcedMusic sourced:
                 foreach (var item in ExpandSources(sourced.Source, sourced.Location)) yield return item;
                 break;

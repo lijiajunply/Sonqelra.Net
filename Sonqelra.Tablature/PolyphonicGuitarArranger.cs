@@ -171,7 +171,7 @@ public static class PolyphonicGuitarArranger
                     }
                     expansions++;
                     var movement = state.Previous is null || note.Start > previousEnd ? 0 :
-                        2 * Math.Abs(position.Fret - state.Previous.Value.Fret) + Math.Abs(position.String - state.Previous.Value.String);
+                        (long)settings.ShiftCost * Math.Abs(position.Fret - state.Previous.Value.Fret) + Math.Abs(position.String - state.Previous.Value.String);
                     var fretted = active.Select(x => x.Position.Fret).Where(fret => fret > 0).ToList();
                     if (position.Fret > 0) fretted.Add(position.Fret);
                     var span = fretted.Count > 1 ? fretted.Max() - fretted.Min() : 0;

@@ -327,11 +327,30 @@ public sealed class Parser(IReadOnlyList<Token> tokens)
             {
                 var field = Take("IDENT");
                 if (field.Value is not ("tuning" or "frets" or "capo" or "fingering" or "display" or
-                    "min_fret" or "max_fret" or "preferred_fret" or "prefer_open"))
+                    "min_fret" or "max_fret" or "preferred_fret" or "prefer_open" or "shift_cost"))
                     throw new ParseException("Unknown tablature field", field.Span);
-                var value = Take(field.Value is "frets" or "capo" or "min_fret" or "max_fret" or "preferred_fret" ? "INT" : "IDENT");
-                object parsed = value.Kind == "INT" ? System.Numerics.BigInteger.Parse(value.Value) : value.Value;
-                fields.Add(Make(field.Value, field, parsed));
+                if (field.Value == "tuning" && Is("["))
+                {
+                    Take("["); var pitches = new List<Node>();
+                    if (!Is("]"))
+                    {
+                        do
+                        {
+                            var pitch = Take("PITCH");
+                            pitches.Add(Make("pitch", pitch, pitch.Value));
+                            if (!Is(",")) break;
+                            Take(",");
+                        } while (true);
+                    }
+                    Take("]");
+                    fields.Add(Make(field.Value, field, null, pitches));
+                }
+                else
+                {
+                    var value = Take(field.Value is "frets" or "capo" or "min_fret" or "max_fret" or "preferred_fret" or "shift_cost" ? "INT" : "IDENT");
+                    object parsed = value.Kind == "INT" ? System.Numerics.BigInteger.Parse(value.Value) : value.Value;
+                    fields.Add(Make(field.Value, field, parsed));
+                }
                 End();
             }
             Take("}"); return Make(k, s, null, fields);

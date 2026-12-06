@@ -5,8 +5,8 @@ namespace Sonqelra.Tablature;
 public static class GuitarArranger
 {
     public static IReadOnlyList<TabPosition> Candidates(int midi, GuitarConfig guitar) =>
-        midi is < 0 or > 127 ? throw new ArgumentOutOfRangeException(nameof(midi), "Pitch outside MIDI range") : guitar.Tuning.Select((pitch, index) => new TabPosition(index + 1, midi - pitch))
-            .Where(pos => pos.Fret >= 0 && pos.Fret <= guitar.Frets).ToArray();
+        midi is < 0 or > 127 ? throw new ArgumentOutOfRangeException(nameof(midi), "Pitch outside MIDI range") : guitar.Tuning.Select((pitch, index) => new TabPosition(index + 1, midi - pitch - guitar.Capo))
+            .Where(pos => pos.Fret >= 0 && pos.Fret <= guitar.Frets - guitar.Capo).ToArray();
 
     public static TabArrangement Arrange(Score score, int trackIndex = 0,
         IReadOnlyDictionary<TabEventRef, TabConstraints>? constraints = null,

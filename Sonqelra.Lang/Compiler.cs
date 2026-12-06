@@ -156,6 +156,11 @@ public static class Compiler
     private static object Call(Node n, string name, List<object> args, Dictionary<string, object> named,
         Dictionary<string, object> env)
     {
+        if (name == "retab" && !env.ContainsKey(name))
+        {
+            if (args.Count != 1 || named.Count != 0) throw Fail(n, "retab expects one music argument");
+            return new UnconstrainedMusic((Music)Require(n, args[0], "Music"));
+        }
         if (name == "tab" && !env.ContainsKey(name))
         {
             if (args.Count != 1 || named.Count == 0 || named.Keys.Any(k => k is not ("string" or "fret" or "min_fret" or "max_fret")))
@@ -343,6 +348,12 @@ public static class Compiler
                 if (!Accepts(actual, expected)) throw Fail(n, $"Expected {expected}, got {actual}");
             }
 
+            if (name == "retab" && !env.ContainsKey(name))
+            {
+                if (args.Count != 1 || named.Count != 0) throw Fail(n, "retab expects one music argument");
+                Check(args[0], "Music");
+                return "Music";
+            }
             if (name == "tab" && !env.ContainsKey(name))
             {
                 if (args.Count != 1 || named.Count == 0 || named.Keys.Any(k => k is not ("string" or "fret" or "min_fret" or "max_fret")))
@@ -591,18 +602,31 @@ public static class Compiler
                                 var options = new Dictionary<string, Node>();
                                 foreach (var option in tab.Children)
                                     if (!options.TryAdd(option.Kind, option)) throw Fail(option, $"Duplicate {option.Kind}");
-                                foreach (var (name, expected) in new[] { ("tuning", "standard"), ("fingering", "auto"), ("display", "tab") })
+                                foreach (var (name, expected) in new[] { ("fingering", "auto") })
                                     if (options.TryGetValue(name, out var option) && (string)option.Value! != expected)
                                         throw Fail(option, $"Unsupported {name}");
-                                if (options.TryGetValue("capo", out var capo) && (System.Numerics.BigInteger)capo.Value! != 0)
-                                    throw Fail(capo, "Unsupported capo");
+                                var display = options.TryGetValue("display", out var displayNode) ? (string)displayNode.Value! : "tab";
+                                if (display is not ("tab" or "standard" or "standard_and_tab")) throw Fail(displayNode!, "Unsupported display");
                                 var fretCount = options.TryGetValue("frets", out var fretNode) ? (System.Numerics.BigInteger)fretNode.Value! : 22;
                                 if (fretCount <= 0 || fretCount > int.MaxValue) throw Fail(fretNode!, "frets must be positive and fit in an integer");
+                                var capoValue = options.TryGetValue("capo", out var capo) ? (BigInteger)capo.Value! : 0;
+                                if (capoValue < 0 || capoValue > fretCount) throw Fail(capo!, "capo must be within the physical fret range");
+                                var tuning = options.TryGetValue("tuning", out var tuningNode) ? (string?)tuningNode.Value : "standard";
+                                GuitarConfig guitar;
+                                if (tuning is null)
+                                {
+                                    if (tuningNode!.Children.Count != 6) throw Fail(tuningNode, "tuning must contain six pitches");
+                                    var pitches = tuningNode.Children.Select(p => ((Pitch)Evaluate(p, env)).Midi).ToArray();
+                                    guitar = new GuitarConfig((int)fretCount, pitches, (int)capoValue);
+                                }
+                                else if (tuning == "standard") guitar = GuitarConfig.Standard((int)fretCount, (int)capoValue);
+                                else if (tuning == "drop_d") guitar = GuitarConfig.DropD((int)fretCount, (int)capoValue);
+                                else throw Fail(tuningNode!, "Unsupported tuning");
                                 int? ReadFret(string name)
                                 {
                                     if (!options.TryGetValue(name, out var field)) return null;
                                     var value = (BigInteger)field.Value!;
-                                    if (value < 0 || value > fretCount) throw Fail(field, $"{name} must be within the guitar fret range");
+                                    if (value < 0 || value > fretCount - capoValue) throw Fail(field, $"{name} must be within the guitar fret range");
                                     return (int)value;
                                 }
                                 var minFret = ReadFret("min_fret") ?? 0;
@@ -615,8 +639,10 @@ public static class Compiler
                                     if ((string)open.Value! is not ("true" or "false")) throw Fail(open, "prefer_open must be true or false");
                                     preferOpen = (string)open.Value! == "true";
                                 }
+                                var shiftCost = options.TryGetValue("shift_cost", out var shiftNode) ? (BigInteger)shiftNode.Value! : 2;
+                                if (shiftCost < 0 || shiftCost > int.MaxValue) throw Fail(shiftNode!, "shift_cost must be a nonnegative 32-bit integer");
                                 if (isPercussion) throw Fail(tab, "Percussion tracks cannot use tablature");
-                                settings = new TablatureSettings(GuitarConfig.Standard((int)fretCount), minFret, maxFret, preferredFret, preferOpen);
+                                settings = new TablatureSettings(guitar, minFret, maxFret, preferredFret, preferOpen, display, (int)shiftCost);
                             }
                             var track = new Track(music, (string)parts["instrument"].Value!, (string)n.Value!,
                                 isPercussion, tablature: settings);

@@ -56,16 +56,35 @@ MusicXML import accepts uncompressed `score-partwise` documents, including pitch
 
 `dotnet run --project examples/GuitarPolyphonic` writes a multi-voice TAB MusicXML file.
 The polyphonic DSL example can be run with `dotnet run --project Sonqelra.ConsoleApp -- examples/guitar_polyphonic.sonqelra`.
-Standard tuning, zero capo, chords, sustained voices, automatic placement and explicit string/fret
-constraints are supported. In DSL, `tab(note(E4, 1), string: 2, fret: 5)` fixes a position;
+Standard, `drop_d` and custom six-string tunings, full capo, chords, sustained voices,
+automatic placement and explicit string/fret constraints are supported. The custom list
+is always in physical string order 1–6, for example `tuning [E4, B3, G3, D3, A2, D2]`.
+`examples/guitar_drop_d_capo.sonqelra` demonstrates capo and combined staves. In DSL,
+`tab(note(E4, 1), string: 2, fret: 5)` fixes a position;
 `tab(music, min_fret: 5, max_fret: 7)` constrains a fragment's fret range. Track settings can
-also provide a hard fret range and soft `preferred_fret` or `prefer_open` preferences.
+also provide a hard fret range and soft `preferred_fret`, `prefer_open` and `shift_cost` preferences.
 
 `GuitarArranger.Arrange` returns an arrangement with `Optimal` and diagnostics;
 `PolyphonicGuitarArranger.Arrange` additionally exposes search status and budget statistics.
 `MusicXml.Export(score, path, arrangements)` validates snapshots before reusing them.
 The MusicXML importer preserves supported explicit string/fret markings, including uniquely
-matched tied fragments; target tracks still supply their own instrument and tablature settings.
-Nonstandard tuning, nonzero capo and combined standard/TAB staves are future work.
-Shared `phase1.json` (contract 2) and `phase2.json` (contract 9) fixtures are copied from the
-Python repository's `tests/fixtures/tablature/` directory.
+matched tied fragments, complete six-string tunings and capo. Alternate TAB staves are paired
+with their standard staff, and ambiguous associations are rejected. Target tracks still supply
+their own settings; use `retab(music)` in DSL or `new UnconstrainedMusic(music)` in C# to
+explicitly discard internal fingering constraints before reassigning them.
+
+`display tab`, `display standard` and `display standard_and_tab` select the staff mode.
+Sonqelra's checked MusicXML metadata preserves partial-bar track lengths and guitar settings,
+including for standard-only notation; incompatible staff or timeline edits are reported as conflicts.
+The optional MuseScore 4.7.8 adapter renders PDF or SVG without making MuseScore a core dependency:
+
+```sh
+dotnet run --project Sonqelra.ConsoleApp -- render input.musicxml output.pdf --tool /path/to/mscore
+```
+
+The adapter uses a temporary copy to compensate for MuseScore's capo display and cue sizing;
+directly opening original MusicXML in MuseScore may show physical instead of capo-relative frets.
+Other software may interpret alternate staves differently. Shared `phase1.json` (contract 2),
+`phase2.json` (contract 9), `phase3.json` (contract 3) and duration fixtures are copied from the
+Python repository's `tests/fixtures/tablature/` directory. Performance and visual acceptance
+details are maintained in its `docs/tablature-acceptance/README.md`.

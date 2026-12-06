@@ -1,5 +1,5 @@
 {
-  "contract_version": 1,
+  "contract_version": 2,
   "cases": [
     {
       "id": "duplicate",
@@ -17,8 +17,8 @@
     },
     {
       "id": "capo",
-      "source": "score \"Guitar\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  percussion false\n  tablature {\n   capo 2\n  }\n  play note(E4, 1)\n }\n}",
-      "message": "Unsupported capo",
+      "source": "score \"Guitar\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  percussion false\n  tablature {\n   capo 23\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "capo must be within the physical fret range",
       "line": 6,
       "column": 4
     },
@@ -31,10 +31,81 @@
     },
     {
       "id": "unsupported",
-      "source": "score \"Guitar\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  percussion false\n  tablature {\n   display standard\n  }\n  play note(E4, 1)\n }\n}",
+      "source": "score \"Guitar\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  percussion false\n  tablature {\n   display unknown\n  }\n  play note(E4, 1)\n }\n}",
       "message": "Unsupported display",
       "line": 6,
       "column": 4
+    },
+    {
+      "id": "five_strings",
+      "source": "score \"G\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\n   tuning [E4, B3, G3, D3, A2]\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "tuning must contain six pitches",
+      "line": 5,
+      "column": 4
+    },
+    {
+      "id": "seven_strings",
+      "source": "score \"G\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\n   tuning [E4, B3, G3, D3, A2, E2, D2]\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "tuning must contain six pitches",
+      "line": 5,
+      "column": 4
+    },
+    {
+      "id": "duplicate_tuning",
+      "source": "score \"G\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\n   tuning standard\n   tuning drop_d\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "Duplicate tuning",
+      "line": 6,
+      "column": 4
+    },
+    {
+      "id": "capo_exceeds_frets",
+      "source": "score \"G\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\n   frets 12\n   capo 13\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "capo must be within the physical fret range",
+      "line": 6,
+      "column": 4
+    },
+    {
+      "id": "negative_capo",
+      "source": "score \"G\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\n   capo -1\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "capo must be within the physical fret range",
+      "line": 5,
+      "column": 4
+    },
+    {
+      "id": "relative_max",
+      "source": "score \"G\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\n   capo 2\n   frets 12\n   max_fret 11\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "max_fret must be within the guitar fret range",
+      "line": 7,
+      "column": 4
+    },
+    {
+      "id": "negative_shift",
+      "source": "score \"G\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\n   shift_cost -1\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "shift_cost must be a nonnegative 32-bit integer",
+      "line": 5,
+      "column": 4
+    },
+    {
+      "id": "large_shift",
+      "source": "score \"G\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\n   shift_cost 2147483648\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "shift_cost must be a nonnegative 32-bit integer",
+      "line": 5,
+      "column": 4
+    },
+    {
+      "id": "duplicate_display",
+      "source": "score \"G\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\n   display standard_and_tab\n   display tab\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "Duplicate display",
+      "line": 6,
+      "column": 4
+    },
+    {
+      "id": "pitch_outside_midi",
+      "source": "score \"G\" {\n track t {\n  instrument \"Acoustic Guitar (steel)\"\n  tablature {\n   tuning [C10, B3, G3, D3, A2, E2]\n  }\n  play note(E4, 1)\n }\n}",
+      "message": "Pitch outside MIDI range",
+      "message_contains": true,
+      "line": 5,
+      "column": 12
     }
   ]
 }
